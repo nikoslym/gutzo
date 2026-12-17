@@ -2,24 +2,36 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DayPlay } from "@/components/day-play";
 import { getFixture, toPublic } from "@/lib/challenges/fixtures";
-import { challengeIdsForDate } from "@/lib/challenges/schedule";
+import { challengeIdsForDate, challengeIdsForDayNumber } from "@/lib/challenges/schedule";
 import type { PublicChallenge } from "@/lib/challenges/types";
 
 export const metadata = {
   title: "Today · Gutzo",
 };
 
-export default function DayPage() {
+export default function DayPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string | string[] }>;
+}) {
   return (
     <Suspense fallback={<p className="px-5 py-6 text-ink/60">Get ready…</p>}>
-      <TodayDay />
+      <TodayDay searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function TodayDay() {
+async function TodayDay({
+  searchParams,
+}: {
+  searchParams: Promise<{ day?: string | string[] }>;
+}) {
   await connection();
-  const challenges = challengeIdsForDate(new Date()).map((id) => {
+  const params = await searchParams;
+  const raw = Array.isArray(params.day) ? params.day[0] : params.day;
+  const override = raw === undefined ? null : challengeIdsForDayNumber(Number(raw));
+  const ids = override ?? challengeIdsForDate(new Date());
+  const challenges = ids.map((id) => {
     const fixture = getFixture(id);
     if (!fixture) throw new Error(`Missing sample challenge ${id}`);
     return toPublic(fixture);

@@ -53,3 +53,11 @@ export function lineupForDate(date: Date = new Date()): DayLineup {
 export function challengeIdsForDate(date: Date = new Date()): readonly string[] {
   return lineupForDate(date);
 }
+
+/** 1-based day number for local testing (`?day=3` → the third lineup). */
+export function challengeIdsForDayNumber(dayNumber: number): readonly string[] | null {
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > DAY_LINEUPS.length) {
+    return null;
+  }
+  return DAY_LINEUPS[dayNumber - 1];
+}

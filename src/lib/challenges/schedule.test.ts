@@ -4,6 +4,7 @@ import { getFixture } from "@/lib/challenges/fixtures";
 import {
   athensDateKey,
   challengeIdsForDate,
+  challengeIdsForDayNumber,
   DAY_LINEUPS,
   dayIndexForDate,
   SCHEDULE_START,
@@ -46,5 +47,12 @@ describe("ten-day schedule", () => {
     assert.deepEqual(challengeIdsForDate(new Date("2026-12-17T12:00:00+02:00")), [
       ...DAY_LINEUPS[0],
     ]);
+  });
+
+  it("lets a day number pick a lineup for local testing", () => {
+    assert.deepEqual(challengeIdsForDayNumber(1), [...DAY_LINEUPS[0]]);
+    assert.deepEqual(challengeIdsForDayNumber(10), [...DAY_LINEUPS[9]]);
+    assert.equal(challengeIdsForDayNumber(0), null);
+    assert.equal(challengeIdsForDayNumber(11), null);
   });
 });
