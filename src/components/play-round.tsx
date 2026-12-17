@@ -237,7 +237,7 @@ export function PlayRound({
                 Play again
               </button>
               <Link href="/" className={secondaryButton}>
-                All games
+                Home
               </Link>
             </div>
           )}

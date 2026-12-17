@@ -1,32 +1,67 @@
+import { connection } from "next/server";
 import Link from "next/link";
+import { Suspense } from "react";
 import { primaryButton, Screen, Wordmark } from "@/components/screen";
-import { listPublicChallenges } from "@/lib/challenges/fixtures";
+
+const beats = [
+  {
+    title: "Look",
+    body: "You get a question, and sometimes only a moment with it.",
+  },
+  {
+    title: "Guess",
+    body: "Trust the answer that shows up first, and lock it in.",
+  },
+  {
+    title: "Score",
+    body: "Closer is better. Your day is the average of the three.",
+  },
+];
 
 export default function Home() {
-  const challenges = listPublicChallenges();
-
   return (
     <Screen>
       <Wordmark as="h1" />
-      <p className="mt-6 max-w-sm text-base leading-6 text-ink/75">
-        Nine ways to guess. The score is decided on the server after you commit.
-      </p>
-      <Link href="/day" className={`${primaryButton} mt-6 self-start`}>
-        Play the sample day
-      </Link>
-      <ul className="mt-8 grid gap-3">
-        {challenges.map((challenge, index) => (
-          <li key={challenge.id} className="rise" style={{ animationDelay: `${index * 45}ms` }}>
-            <Link
-              href={`/play/${challenge.type}`}
-              className="panel block border border-line px-4 py-4 transition hover:-translate-y-0.5 hover:border-coral"
-            >
-              <span className="text-sm font-medium text-moss">{challenge.title}</span>
-              <span className="mt-1 block text-lg font-semibold leading-6">{challenge.prompt}</span>
-            </Link>
+      <section className="panel rise mt-8 border border-line px-5 py-5">
+        <p className="text-sm font-medium text-moss">Today</p>
+        <Suspense fallback={<p className="mt-1 text-lg font-semibold">&nbsp;</p>}>
+          <TodayDate />
+        </Suspense>
+        <p className="mt-3 leading-6 text-ink/75">
+          Three short quizzes are ready. Guess, then see how close you were.
+        </p>
+        <Link href="/day" className={`${primaryButton} mt-5 w-full`}>
+          Start today&apos;s quizzes
+        </Link>
+      </section>
+      <h2 className="display mt-8 text-2xl leading-none font-medium">How a day works</h2>
+      <ol className="mt-4 grid gap-4">
+        {beats.map((beat, index) => (
+          <li
+            key={beat.title}
+            className="rise grid grid-cols-[auto_1fr] gap-x-3"
+            style={{ animationDelay: `${80 + index * 60}ms` }}
+          >
+            <span className="display text-2xl leading-none text-coral">{index + 1}</span>
+            <span>
+              <span className="block font-semibold">{beat.title}</span>
+              <span className="mt-1 block text-sm leading-5 text-ink/70">{beat.body}</span>
+            </span>
           </li>
         ))}
-      </ul>
+      </ol>
     </Screen>
   );
+}
+
+async function TodayDate() {
+  await connection();
+  const today = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Athens",
+  }).format(new Date());
+
+  return <p className="mt-1 text-lg font-semibold">{today}</p>;
 }

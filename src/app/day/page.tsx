@@ -3,7 +3,7 @@ import { getFixture, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures"
 import type { PublicChallenge } from "@/lib/challenges/types";
 
 export const metadata = {
-  title: "Sample day · Gutzo",
+  title: "Today · Gutzo",
 };
 
 export default function DayPage() {

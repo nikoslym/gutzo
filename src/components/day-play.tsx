@@ -40,7 +40,7 @@ export function DayPlay({ challenges }: { challenges: PublicChallenge[] }) {
             Play again
           </button>
           <Link href="/" className={secondaryButton}>
-            All games
+            Home
           </Link>
         </div>
       </Screen>
