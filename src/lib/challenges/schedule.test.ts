@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { getFixture } from "@/lib/challenges/fixtures";
+import {
+  athensDateKey,
+  challengeIdsForDate,
+  DAY_LINEUPS,
+  dayIndexForDate,
+  SCHEDULE_START,
+} from "@/lib/challenges/schedule";
+import { GAME_TYPES } from "@/lib/challenges/types";
+
+describe("ten-day schedule", () => {
+  it("covers ten varied days without repeating a type inside a day", () => {
+    assert.equal(DAY_LINEUPS.length, 10);
+    for (const [index, lineup] of DAY_LINEUPS.entries()) {
+      assert.equal(lineup.length, 3, `day ${index + 1}`);
+      const types = lineup.map((id) => {
+        const fixture = getFixture(id);
+        assert.ok(fixture, `missing ${id}`);
+        return fixture.type;
+      });
+      assert.equal(new Set(types).size, 3, `day ${index + 1} should mix three mechanics`);
+      for (const type of types) {
+        assert.ok((GAME_TYPES as readonly string[]).includes(type));
+      }
+    }
+  });
+
+  it("keeps adjacent days on different mechanic sets", () => {
+    for (let index = 0; index < DAY_LINEUPS.length - 1; index += 1) {
+      const current = new Set(DAY_LINEUPS[index].map((id) => getFixture(id)!.type));
+      const next = new Set(DAY_LINEUPS[index + 1].map((id) => getFixture(id)!.type));
+      for (const type of current) {
+        assert.equal(next.has(type), false, `day ${index + 1} and ${index + 2} both use ${type}`);
+      }
+    }
+  });
+
+  it("maps Athens calendar dates onto the curated run", () => {
+    assert.equal(athensDateKey(new Date("2026-12-17T12:00:00+02:00")), SCHEDULE_START);
+    assert.equal(dayIndexForDate(new Date("2026-12-17T12:00:00+02:00")), 0);
+    assert.equal(dayIndexForDate(new Date("2026-12-18T08:00:00+02:00")), 1);
+    assert.equal(dayIndexForDate(new Date("2026-12-26T20:00:00+02:00")), 9);
+    assert.equal(dayIndexForDate(new Date("2026-12-27T12:00:00+02:00")), 0);
+    assert.deepEqual(challengeIdsForDate(new Date("2026-12-17T12:00:00+02:00")), [
+      ...DAY_LINEUPS[0],
+    ]);
+  });
+});

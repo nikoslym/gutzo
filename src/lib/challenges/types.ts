@@ -74,6 +74,7 @@ export type PublicInteraction =
       referenceLabel: string;
       referenceLength: number;
       referenceUnit: string;
+      targetLabel: string;
       minPercent: number;
       maxPercent: number;
     };

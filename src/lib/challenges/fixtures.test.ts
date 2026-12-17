@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { challengeIdForType, getFixture, listPublicChallenges, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures";
 import { gapToPeg, landingTime, PREDICT, sampleFrames } from "@/lib/challenges/physics";
+import { DAY_LINEUPS } from "@/lib/challenges/schedule";
 import { GAME_TYPES } from "@/lib/challenges/types";
 import { buildReveal } from "@/lib/challenges/reveal";
 
@@ -26,13 +27,13 @@ function keysIn(value: unknown, found: string[] = []): string[] {
 }
 
 describe("public challenges", () => {
-  it("covers every mechanic once and publishes a three-round sample day", () => {
+  it("covers every mechanic and keeps the first day on three different types", () => {
     const publics = listPublicChallenges();
-    assert.deepEqual(
-      publics.map((challenge) => challenge.type).sort(),
-      [...GAME_TYPES].sort(),
-    );
     assert.equal(new Set(publics.map((challenge) => challenge.type)).size, GAME_TYPES.length);
+    for (const type of GAME_TYPES) {
+      assert.ok(publics.some((challenge) => challenge.type === type), type);
+    }
+    assert.deepEqual(SAMPLE_DAY_IDS, DAY_LINEUPS[0]);
     assert.equal(SAMPLE_DAY_IDS.length, 3);
     const dayTypes = SAMPLE_DAY_IDS.map((id) => getFixture(id)?.type);
     assert.equal(new Set(dayTypes).size, 3);

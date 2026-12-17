@@ -29,6 +29,27 @@ function Car() {
   );
 }
 
+function Bus() {
+  return (
+    <svg viewBox="0 0 240 80" className="h-auto w-full" aria-hidden="true">
+      <rect x="12" y="22" width="216" height="36" rx="8" fill="#ef5d3a" />
+      <rect x="24" y="30" width="28" height="16" rx="2" fill="#fffaf3" />
+      <rect x="60" y="30" width="28" height="16" rx="2" fill="#fffaf3" />
+      <rect x="96" y="30" width="28" height="16" rx="2" fill="#fffaf3" />
+      <rect x="132" y="30" width="28" height="16" rx="2" fill="#fffaf3" />
+      <rect x="168" y="30" width="28" height="16" rx="2" fill="#fffaf3" />
+      <circle cx="52" cy="64" r="12" fill="#1a1714" />
+      <circle cx="188" cy="64" r="12" fill="#1a1714" />
+      <circle cx="52" cy="64" r="5" fill="#f4efe6" />
+      <circle cx="188" cy="64" r="5" fill="#f4efe6" />
+    </svg>
+  );
+}
+
+function TargetShape({ label }: { label: string }) {
+  return label.toLowerCase().includes("bus") ? <Bus /> : <Car />;
+}
+
 function ScaleRow({
   ratio,
   label,
@@ -62,15 +83,17 @@ export function SizeGame({ challenge, phase, reveal, onDraft }: GameProps) {
         <Whale />
       </ScaleRow>
       {guessRatio !== undefined ? (
-        <ScaleRow ratio={guessRatio} label="Your car">
-          <Car />
+        <ScaleRow ratio={guessRatio} label={`Your ${interaction.targetLabel}`}>
+          <TargetShape label={interaction.targetLabel} />
         </ScaleRow>
       ) : (
-        <p className="text-sm text-ink/70">Slide until the car looks the right length.</p>
+        <p className="text-sm text-ink/70">
+          Slide until the {interaction.targetLabel} looks the right length.
+        </p>
       )}
       {correctRatio !== undefined ? (
-        <ScaleRow ratio={correctRatio} label="Actual car">
-          <Car />
+        <ScaleRow ratio={correctRatio} label={`Actual ${interaction.targetLabel}`}>
+          <TargetShape label={interaction.targetLabel} />
         </ScaleRow>
       ) : null}
       {phase === "answer" ? (
@@ -79,7 +102,7 @@ export function SizeGame({ challenge, phase, reveal, onDraft }: GameProps) {
           max={interaction.maxPercent}
           step={1}
           disabled={false}
-          text={(value) => `${value}% of the whale`}
+          text={(value) => `${value}% of the ${interaction.referenceLabel}`}
           onChange={(value) => {
             setPercent(value);
             onDraft({ kind: "ratio", ratio: value / 100 });

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { landingBin, PREDICT, PREDICT_BINS, sampleFrames } from "@/lib/challenges/physics";
+import { DAY_LINEUPS } from "@/lib/challenges/schedule";
 import type {
   GameType,
   PublicChallenge,
@@ -45,6 +46,16 @@ const predictInteraction: PublicInteraction = {
   peg: { x: PREDICT.pegX, y: PREDICT.pegY, r: PREDICT.pegR },
 };
 
+function spatialMetres(
+  leftX: number,
+  rightX: number,
+  railX1: number,
+  railX2: number,
+  railMeters: number,
+): number {
+  return ((rightX - leftX) * railMeters) / (railX2 - railX1);
+}
+
 export const FIXTURES: readonly Fixture[] = [
   {
     id: "numerical-mariana",
@@ -60,6 +71,45 @@ export const FIXTURES: readonly Fixture[] = [
     fact: "Challenger Deep, the deepest known point in the Mariana Trench, is about 10,935 metres down.",
   },
   {
+    id: "numerical-everest",
+    version: 1,
+    type: "numerical",
+    title: "Numerical estimation",
+    prompt: "How tall is Mount Everest?",
+    unit: "metres",
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "slider", min: 0, max: 12_000, step: 25 },
+    scoring: { method: "relative", floor: 500, tolerance: 50 },
+    answer: { kind: "number", value: 8_849, display: "8,849 metres" },
+    fact: "Mount Everest stands 8,849 metres above sea level on the China–Nepal border.",
+  },
+  {
+    id: "numerical-eiffel",
+    version: 1,
+    type: "numerical",
+    title: "Numerical estimation",
+    prompt: "How tall is the Eiffel Tower to the tip?",
+    unit: "metres",
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "slider", min: 0, max: 600, step: 5 },
+    scoring: { method: "relative", floor: 40, tolerance: 5 },
+    answer: { kind: "number", value: 330, display: "330 metres" },
+    fact: "With its antennas, the Eiffel Tower reaches about 330 metres.",
+  },
+  {
+    id: "numerical-moon",
+    version: 1,
+    type: "numerical",
+    title: "Numerical estimation",
+    prompt: "How far is the Moon from Earth, on average?",
+    unit: "kilometres",
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "slider", min: 0, max: 800_000, step: 1_000 },
+    scoring: { method: "relative", floor: 20_000, tolerance: 5_000 },
+    answer: { kind: "number", value: 384_400, display: "384,400 kilometres" },
+    fact: "The average Earth–Moon distance is about 384,400 kilometres.",
+  },
+  {
     id: "percentage-ocean",
     version: 1,
     type: "percentage",
@@ -70,6 +120,42 @@ export const FIXTURES: readonly Fixture[] = [
     scoring: { method: "absolute_tolerance", tolerance: 25 },
     answer: { kind: "number", value: 71, display: "71%" },
     fact: "Water covers about 71% of Earth's surface, and almost all of that water is ocean.",
+  },
+  {
+    id: "percentage-nitrogen",
+    version: 1,
+    type: "percentage",
+    title: "Percentage estimation",
+    prompt: "What percentage of Earth's atmosphere is nitrogen?",
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "percent" },
+    scoring: { method: "absolute_tolerance", tolerance: 25 },
+    answer: { kind: "number", value: 78, display: "78%" },
+    fact: "Dry air is about 78% nitrogen, with oxygen making up most of the rest.",
+  },
+  {
+    id: "percentage-body-water",
+    version: 1,
+    type: "percentage",
+    title: "Percentage estimation",
+    prompt: "About what percentage of an adult human body is water?",
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "percent" },
+    scoring: { method: "absolute_tolerance", tolerance: 25 },
+    answer: { kind: "number", value: 60, display: "60%" },
+    fact: "An adult body is roughly 60% water, though the share varies with age and body composition.",
+  },
+  {
+    id: "percentage-land",
+    version: 1,
+    type: "percentage",
+    title: "Percentage estimation",
+    prompt: "What percentage of Earth's surface is land?",
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "percent" },
+    scoring: { method: "absolute_tolerance", tolerance: 25 },
+    answer: { kind: "number", value: 29, display: "29%" },
+    fact: "Land covers about 29% of Earth's surface; the rest is water.",
   },
   {
     id: "quantity-dots",
@@ -85,6 +171,51 @@ export const FIXTURES: readonly Fixture[] = [
     fact: "There were 28 dots. Clusters are usually easier to estimate than counting one by one.",
     scene: { kind: "dots", seed: 7, count: 28 },
     sceneAlt: "A scattered field of dots",
+  },
+  {
+    id: "quantity-cluster",
+    version: 1,
+    type: "quantity",
+    title: "Quantity estimation",
+    prompt: "How many dots appeared?",
+    unit: "dots",
+    timer: { exposureMs: 3_500, answerMs: 8_000 },
+    interaction: { kind: "quantity", min: 0, max: 80, step: 1 },
+    scoring: { method: "log_proportional", L: 1.1 },
+    answer: { kind: "number", value: 41, display: "41 dots" },
+    fact: "There were 41 dots. A quick glance at clumps usually beats a slow count.",
+    scene: { kind: "dots", seed: 11, count: 41 },
+    sceneAlt: "A denser field of dots",
+  },
+  {
+    id: "quantity-scatter",
+    version: 1,
+    type: "quantity",
+    title: "Quantity estimation",
+    prompt: "How many dots appeared?",
+    unit: "dots",
+    timer: { exposureMs: 4_000, answerMs: 8_000 },
+    interaction: { kind: "quantity", min: 0, max: 60, step: 1 },
+    scoring: { method: "log_proportional", L: 1.1 },
+    answer: { kind: "number", value: 17, display: "17 dots" },
+    fact: "There were 17 dots. Sparse fields are easy to undercount if you rush.",
+    scene: { kind: "dots", seed: 19, count: 17 },
+    sceneAlt: "A sparse field of dots",
+  },
+  {
+    id: "quantity-dense",
+    version: 1,
+    type: "quantity",
+    title: "Quantity estimation",
+    prompt: "How many dots appeared?",
+    unit: "dots",
+    timer: { exposureMs: 3_200, answerMs: 8_000 },
+    interaction: { kind: "quantity", min: 0, max: 90, step: 1 },
+    scoring: { method: "log_proportional", L: 1.1 },
+    answer: { kind: "number", value: 53, display: "53 dots" },
+    fact: "There were 53 dots. Dense scenes reward a rough area estimate over a tally.",
+    scene: { kind: "dots", seed: 23, count: 53 },
+    sceneAlt: "A crowded field of dots",
   },
   {
     id: "which-side-dots",
@@ -105,6 +236,66 @@ export const FIXTURES: readonly Fixture[] = [
     fact: "The left group had 18 dots and the right group had 14.",
     scene: { kind: "sides", seed: 3, left: 18, right: 14 },
     sceneAlt: "Two groups of dots",
+  },
+  {
+    id: "which-side-sparse",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 7_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "left", label: "Left" },
+        { id: "right", label: "Right" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "right", display: "Right" },
+    fact: "The right group had 16 dots and the left group had 12.",
+    scene: { kind: "sides", seed: 14, left: 12, right: 16 },
+    sceneAlt: "Two sparse groups of dots",
+  },
+  {
+    id: "which-side-crowd",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 6_500 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "left", label: "Left" },
+        { id: "right", label: "Right" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "left", display: "Left" },
+    fact: "The left group had 22 dots and the right group had 19.",
+    scene: { kind: "sides", seed: 27, left: 22, right: 19 },
+    sceneAlt: "Two crowded groups of dots",
+  },
+  {
+    id: "which-side-tight",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 6_500 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "left", label: "Left" },
+        { id: "right", label: "Right" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "right", display: "Right" },
+    fact: "The right group had 21 dots and the left group had 15.",
+    scene: { kind: "sides", seed: 41, left: 15, right: 21 },
+    sceneAlt: "Two uneven groups of dots",
   },
   {
     id: "visual-memory-colors",
@@ -144,6 +335,80 @@ export const FIXTURES: readonly Fixture[] = [
     sceneAlt: "A brief arrangement of colored shapes",
   },
   {
+    id: "visual-memory-red",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which color appeared most often?",
+    timer: { exposureMs: 3_800, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "blue", label: "Blue" },
+        { id: "red", label: "Red" },
+        { id: "yellow", label: "Yellow" },
+        { id: "green", label: "Green" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "red", display: "Red" },
+    fact: "Red appeared five times, ahead of blue, yellow, and green.",
+    scene: {
+      kind: "memory",
+      shapes: [
+        { shape: "square", color: RED, x: 52, y: 50, size: 16 },
+        { shape: "circle", color: BLUE, x: 120, y: 58, size: 15 },
+        { shape: "circle", color: RED, x: 188, y: 44, size: 18 },
+        { shape: "square", color: YELLOW, x: 250, y: 62, size: 14 },
+        { shape: "circle", color: GREEN, x: 312, y: 50, size: 16 },
+        { shape: "square", color: RED, x: 74, y: 128, size: 15 },
+        { shape: "circle", color: BLUE, x: 148, y: 142, size: 17 },
+        { shape: "square", color: RED, x: 220, y: 130, size: 16 },
+        { shape: "circle", color: YELLOW, x: 290, y: 148, size: 14 },
+        { shape: "circle", color: RED, x: 40, y: 186, size: 13 },
+        { shape: "square", color: GREEN, x: 330, y: 180, size: 12 },
+      ],
+    },
+    sceneAlt: "Colored shapes with red in the lead",
+  },
+  {
+    id: "visual-memory-yellow",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which color appeared most often?",
+    timer: { exposureMs: 3_800, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "blue", label: "Blue" },
+        { id: "red", label: "Red" },
+        { id: "yellow", label: "Yellow" },
+        { id: "green", label: "Green" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "yellow", display: "Yellow" },
+    fact: "Yellow appeared five times, ahead of blue, red, and green.",
+    scene: {
+      kind: "memory",
+      shapes: [
+        { shape: "circle", color: YELLOW, x: 44, y: 52, size: 17 },
+        { shape: "square", color: BLUE, x: 108, y: 46, size: 14 },
+        { shape: "circle", color: RED, x: 170, y: 60, size: 15 },
+        { shape: "square", color: YELLOW, x: 236, y: 48, size: 16 },
+        { shape: "circle", color: GREEN, x: 308, y: 56, size: 14 },
+        { shape: "circle", color: YELLOW, x: 66, y: 126, size: 18 },
+        { shape: "square", color: RED, x: 140, y: 138, size: 15 },
+        { shape: "circle", color: BLUE, x: 206, y: 124, size: 16 },
+        { shape: "square", color: YELLOW, x: 274, y: 144, size: 14 },
+        { shape: "circle", color: GREEN, x: 330, y: 118, size: 13 },
+        { shape: "square", color: YELLOW, x: 48, y: 184, size: 12 },
+      ],
+    },
+    sceneAlt: "Colored shapes with yellow in the lead",
+  },
+  {
     id: "time-crossing",
     version: 1,
     type: "time",
@@ -159,6 +424,51 @@ export const FIXTURES: readonly Fixture[] = [
     sceneAlt: "A dot crossing a track",
   },
   {
+    id: "time-quick",
+    version: 1,
+    type: "time",
+    title: "Time estimation",
+    prompt: "How long did the dot take to cross?",
+    unit: "seconds",
+    timer: { exposureMs: 3_600, answerMs: 8_000 },
+    interaction: { kind: "duration", min: 0, max: 10, step: 0.1 },
+    scoring: { method: "relative", floor: 1, tolerance: 0.2 },
+    answer: { kind: "number", value: 2.8, display: "2.8 seconds" },
+    fact: "The dot took 2.8 seconds to cross the track.",
+    scene: { kind: "time", durationMs: 2_800 },
+    sceneAlt: "A faster crossing",
+  },
+  {
+    id: "time-slow",
+    version: 1,
+    type: "time",
+    title: "Time estimation",
+    prompt: "How long did the dot take to cross?",
+    unit: "seconds",
+    timer: { exposureMs: 7_200, answerMs: 8_000 },
+    interaction: { kind: "duration", min: 0, max: 14, step: 0.1 },
+    scoring: { method: "relative", floor: 1, tolerance: 0.3 },
+    answer: { kind: "number", value: 6.1, display: "6.1 seconds" },
+    fact: "The dot took 6.1 seconds to cross the track.",
+    scene: { kind: "time", durationMs: 6_100 },
+    sceneAlt: "A slower crossing",
+  },
+  {
+    id: "time-medium",
+    version: 1,
+    type: "time",
+    title: "Time estimation",
+    prompt: "How long did the dot take to cross?",
+    unit: "seconds",
+    timer: { exposureMs: 4_400, answerMs: 8_000 },
+    interaction: { kind: "duration", min: 0, max: 12, step: 0.1 },
+    scoring: { method: "relative", floor: 1, tolerance: 0.25 },
+    answer: { kind: "number", value: 3.5, display: "3.5 seconds" },
+    fact: "The dot took 3.5 seconds to cross the track.",
+    scene: { kind: "time", durationMs: 3_500 },
+    sceneAlt: "A medium-speed crossing",
+  },
+  {
     id: "spatial-posts",
     version: 1,
     type: "spatial",
@@ -168,10 +478,52 @@ export const FIXTURES: readonly Fixture[] = [
     timer: { answerMs: 12_000 },
     interaction: { kind: "distance", min: 0, max: 40, step: 0.5 },
     scoring: { method: "relative", floor: 2, tolerance: 0.5 },
-    answer: { kind: "number", value: 16.5, display: "16.5 metres" },
-    fact: "The posts are 16.5 metres apart. The green rail is the 10-metre reference.",
+    answer: {
+      kind: "number",
+      value: spatialMetres(56, 320, 40, 200, 10),
+      display: `${spatialMetres(56, 320, 40, 200, 10)} metres`,
+    },
+    fact: `The posts are ${spatialMetres(56, 320, 40, 200, 10)} metres apart. The green rail is the 10-metre reference.`,
     scene: { kind: "spatial", leftX: 56, rightX: 320, railX1: 40, railX2: 200, railMeters: 10 },
     sceneAlt: "Two posts beside a 10 metre rail",
+  },
+  {
+    id: "spatial-wide",
+    version: 1,
+    type: "spatial",
+    title: "Spatial estimation",
+    prompt: "How far apart are the two posts? The green rail is 8 metres.",
+    unit: "metres",
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "distance", min: 0, max: 50, step: 0.5 },
+    scoring: { method: "relative", floor: 2, tolerance: 0.5 },
+    answer: {
+      kind: "number",
+      value: spatialMetres(40, 340, 48, 176, 8),
+      display: `${spatialMetres(40, 340, 48, 176, 8)} metres`,
+    },
+    fact: `The posts are ${spatialMetres(40, 340, 48, 176, 8)} metres apart. The green rail is the 8-metre reference.`,
+    scene: { kind: "spatial", leftX: 40, rightX: 340, railX1: 48, railX2: 176, railMeters: 8 },
+    sceneAlt: "Two distant posts beside an 8 metre rail",
+  },
+  {
+    id: "spatial-close",
+    version: 1,
+    type: "spatial",
+    title: "Spatial estimation",
+    prompt: "How far apart are the two posts? The green rail is 12 metres.",
+    unit: "metres",
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "distance", min: 0, max: 30, step: 0.5 },
+    scoring: { method: "relative", floor: 2, tolerance: 0.5 },
+    answer: {
+      kind: "number",
+      value: spatialMetres(110, 250, 60, 204, 12),
+      display: `${spatialMetres(110, 250, 60, 204, 12)} metres`,
+    },
+    fact: `The posts are ${spatialMetres(110, 250, 60, 204, 12)} metres apart. The green rail is the 12-metre reference.`,
+    scene: { kind: "spatial", leftX: 110, rightX: 250, railX1: 60, railX2: 204, railMeters: 12 },
+    sceneAlt: "Two closer posts beside a 12 metre rail",
   },
   {
     id: "predict-ball",
@@ -201,6 +553,7 @@ export const FIXTURES: readonly Fixture[] = [
       referenceLabel: "blue whale",
       referenceLength: 30,
       referenceUnit: "metres",
+      targetLabel: "car",
       minPercent: 4,
       maxPercent: 70,
     },
@@ -213,11 +566,37 @@ export const FIXTURES: readonly Fixture[] = [
     },
     fact: "A typical car is about 4.5 metres long. Beside a 30-metre blue whale, that is 15% of its length.",
   },
+  {
+    id: "size-whale-bus",
+    version: 1,
+    type: "size",
+    title: "Size estimation",
+    prompt: "A blue whale is 30 metres long. Resize the bus to its real length beside the whale.",
+    timer: { answerMs: 12_000 },
+    interaction: {
+      kind: "size",
+      referenceLabel: "blue whale",
+      referenceLength: 30,
+      referenceUnit: "metres",
+      targetLabel: "bus",
+      minPercent: 8,
+      maxPercent: 80,
+    },
+    scoring: { method: "ratio", floor: 0.05, tolerance: 0.02 },
+    answer: {
+      kind: "ratio",
+      targetLength: 12,
+      referenceLength: 30,
+      display: "40% of the whale (12 metres)",
+    },
+    fact: "A typical city bus is about 12 metres long. Beside a 30-metre blue whale, that is 40% of its length.",
+  },
 ];
 
 const FIXTURE_BY_ID = new Map(FIXTURES.map((fixture) => [fixture.id, fixture]));
 
-export const SAMPLE_DAY_IDS = ["numerical-mariana", "quantity-dots", "size-whale-car"] as const;
+/** @deprecated Prefer challengeIdsForDate from schedule.ts */
+export const SAMPLE_DAY_IDS = DAY_LINEUPS[0];
 
 export function getFixture(id: string): Fixture | undefined {
   return FIXTURE_BY_ID.get(id);
@@ -257,3 +636,15 @@ export function toPublic(fixture: Fixture): PublicChallenge {
 export function listPublicChallenges(): PublicChallenge[] {
   return FIXTURES.map(toPublic);
 }
+
+export function assertScheduleFixtures(): void {
+  for (const [day, lineup] of DAY_LINEUPS.entries()) {
+    for (const id of lineup) {
+      if (!FIXTURE_BY_ID.has(id)) {
+        throw new Error(`Day ${day + 1} references missing fixture ${id}`);
+      }
+    }
+  }
+}
+
+assertScheduleFixtures();
