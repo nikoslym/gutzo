@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function formatEstimate(value: number): string {
   return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -109,38 +109,10 @@ export function ChoiceList({
 }
 
 export function SceneFrame({ src, alt }: { src: string; alt: string }) {
-  const [markup, setMarkup] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(src, { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("scene");
-        return response.text();
-      })
-      .then((svg) => {
-        setMarkup(svg.replace(/<\?xml[^>]*\?>\s*/, ""));
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setMarkup(null);
-      });
-    return () => controller.abort();
-  }, [src]);
-
-  if (!markup) {
-    return (
-      <div className="aspect-[360/220] w-full rounded-3xl bg-card" role="img" aria-label={alt} />
-    );
-  }
-
   return (
-    <div
-      className="w-full overflow-hidden rounded-3xl bg-card [&_svg]:block [&_svg]:h-auto [&_svg]:w-full"
-      role="img"
-      aria-label={alt}
-      // Server-rendered scene SVG, including the timed bar's SMIL motion.
-      dangerouslySetInnerHTML={{ __html: markup }}
-    />
+    // Keep scenes in <img> so SVG SMIL (the crossing dot) actually runs.
+    // Versioned scene URLs already bust the earlier black-dot cache.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} className="w-full rounded-3xl bg-card" />
   );
 }

@@ -98,7 +98,7 @@ export function renderScene(scene: SceneSpec): string {
         "0 0 360 100",
         `<rect width="360" height="100" rx="20" fill="#fffaf3"/>` +
           `<line x1="28" y1="72" x2="332" y2="72" stroke="#e4d9c8" stroke-width="6" stroke-linecap="round"/>` +
-          `<circle cy="46" r="12" fill="#ef5d3a">` +
+          `<circle cx="28" cy="46" r="12" fill="#ef5d3a">` +
           `<animate attributeName="cx" from="28" to="332" dur="${seconds}s" fill="freeze"/>` +
           `</circle>`,
       );
