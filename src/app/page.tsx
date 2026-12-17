@@ -23,7 +23,7 @@ export default function Home() {
     <Screen>
       <Wordmark as="h1" />
       <section className="panel rise mt-8 border border-line px-5 py-5">
-        <p className="text-sm font-medium text-moss">Today</p>
+        <p className="text-sm font-medium text-moss">Daily Quizzes</p>
         <Suspense fallback={<p className="mt-1 text-lg font-semibold">&nbsp;</p>}>
           <TodayDate />
         </Suspense>
@@ -34,7 +34,7 @@ export default function Home() {
           Start today&apos;s quizzes
         </Link>
       </section>
-      <h2 className="display mt-8 text-2xl leading-none font-medium">How a day works</h2>
+      <h2 className="display mt-8 text-2xl leading-none font-medium">How it works</h2>
       <ol className="mt-4 grid gap-4">
         {beats.map((beat, index) => (
           <li
