@@ -17,6 +17,9 @@ describe("scene svg", () => {
     }
     assert.equal(quantitySvg.match(/<circle /g)?.length, 28);
     assert.equal(sidesSvg.match(/<circle /g)?.length, 32);
+    assert.match(sidesSvg, /#ef5d3a/);
+    assert.match(sidesSvg, /#2f6fed/);
+    assert.match(sidesSvg, /<line /);
   });
 
   it("keeps the time and distance answers out of labeled fields", () => {

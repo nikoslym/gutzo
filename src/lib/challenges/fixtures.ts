@@ -42,6 +42,7 @@ const predictInteraction: PublicInteraction = {
   width: PREDICT.width,
   height: PREDICT.height,
   ground: PREDICT.ground,
+  peg: { x: PREDICT.pegX, y: PREDICT.pegY, r: PREDICT.pegR },
 };
 
 export const FIXTURES: readonly Fixture[] = [
@@ -174,11 +175,11 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "predict-ball",
-    version: 1,
+    version: 2,
     type: "predict",
     title: "Predict the outcome",
-    prompt: "Where will the ball land?",
-    timer: { exposureMs: 1_600, answerMs: 7_000 },
+    prompt: "The ball is heading for the peg. Where will it land?",
+    timer: { exposureMs: 1_400, answerMs: 7_000 },
     interaction: predictInteraction,
     scoring: { method: "binary" },
     answer: {
@@ -186,7 +187,7 @@ export const FIXTURES: readonly Fixture[] = [
       id: landing.id,
       display: `The ${landing.label.toLowerCase()} pocket`,
     },
-    fact: "The ball follows one fixed arc and lands in the right-hand pocket. Every player sees the same flight.",
+    fact: "The peg kicks the ball off the straight arc and into the left pocket. Every player sees the same flight.",
   },
   {
     id: "size-whale-car",

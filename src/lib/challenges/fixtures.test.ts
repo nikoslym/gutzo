@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { challengeIdForType, getFixture, listPublicChallenges, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures";
-import { landingTime, PREDICT, sampleFrames } from "@/lib/challenges/physics";
+import { gapToPeg, landingTime, PREDICT, sampleFrames } from "@/lib/challenges/physics";
 import { GAME_TYPES } from "@/lib/challenges/types";
 import { buildReveal } from "@/lib/challenges/reveal";
 
@@ -57,9 +57,10 @@ describe("public challenges", () => {
         assert.equal(numbers.includes(ratio), false);
       }
       const json = JSON.stringify(pub);
-      assert.equal(json.includes("Challenger"), false);
-      assert.equal(json.includes("4.5"), false);
-      assert.equal(json.includes("16.5"), false);
+      if (fixture.id === "numerical-mariana") assert.equal(json.includes("Challenger"), false);
+      if (fixture.id === "size-whale-car") assert.equal(json.includes("4.5"), false);
+      if (fixture.id === "spatial-posts") assert.equal(json.includes("16.5"), false);
+      if (fixture.id === "time-crossing") assert.equal(json.includes("4.2"), false);
     }
 
     const predict = toPublic(getFixture("predict-ball")!);
@@ -71,7 +72,13 @@ describe("public challenges", () => {
     }
     const outcome = sampleFrames(PREDICT.pause, landingTime());
     assert.ok(outcome.some((frame) => frame.t > PREDICT.pause + 0.05));
-    assert.equal(getFixture("predict-ball")?.answer.kind === "choice" && getFixture("predict-ball")?.answer.kind === "choice" && (getFixture("predict-ball")!.answer as { id: string }).id, "right");
+    for (const frame of predict.interaction.keyframes) {
+      assert.ok(gapToPeg(frame) > 8, "the shown flight must stop before the peg");
+    }
+    const paused = predict.interaction.keyframes[predict.interaction.keyframes.length - 1];
+    assert.ok(outcome.some((frame) => frame.x < paused.x - 20), "the peg should knock the ball back");
+    const answer = getFixture("predict-ball")?.answer;
+    assert.equal(answer?.kind === "choice" && answer.id, "left");
   });
 
   it("keeps the spatial answer equal to the drawn distance", () => {
@@ -85,7 +92,7 @@ describe("public challenges", () => {
 
   it("reveals the predict outcome only from the scored result", () => {
     const fixture = getFixture("predict-ball")!;
-    const reveal = buildReveal(fixture, { kind: "choice", id: "right" });
+    const reveal = buildReveal(fixture, { kind: "choice", id: "left" });
     assert.equal(reveal.score, 100);
     assert.ok((reveal.outcomeKeyframes ?? []).some((frame) => frame.t > PREDICT.pause));
     const pub = JSON.stringify(toPublic(fixture));

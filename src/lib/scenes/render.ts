@@ -42,13 +42,21 @@ function svgDocument(viewBox: string, body: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="100%" height="100%">${body}</svg>`;
 }
 
-function dots(count: number, seed: number, x: number, y: number, width: number, height: number): string {
+function dots(
+  count: number,
+  seed: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  fill = "#1a1714",
+): string {
   const random = mulberry32(seed);
   let markup = "";
   for (let index = 0; index < count; index += 1) {
     const cx = (x + 14 + random() * (width - 28)).toFixed(1);
     const cy = (y + 14 + random() * (height - 28)).toFixed(1);
-    markup += `<circle cx="${cx}" cy="${cy}" r="8" fill="#1a1714"/>`;
+    markup += `<circle cx="${cx}" cy="${cy}" r="8" fill="${fill}"/>`;
   }
   return markup;
 }
@@ -63,10 +71,14 @@ export function renderScene(scene: SceneSpec): string {
     case "sides":
       return svgDocument(
         "0 0 360 220",
-        `<rect width="172" height="220" rx="20" fill="#fffaf3"/>` +
-          `<rect x="188" width="172" height="220" rx="20" fill="#fffaf3"/>` +
-          dots(scene.left, scene.seed, 0, 0, 172, 220) +
-          dots(scene.right, scene.seed + 99, 188, 0, 172, 220),
+        `<defs><clipPath id="halves"><rect width="360" height="220" rx="20"/></clipPath></defs>` +
+          `<g clip-path="url(#halves)">` +
+          `<rect width="180" height="220" fill="#fff1ec"/>` +
+          `<rect x="180" width="180" height="220" fill="#eef3ff"/>` +
+          `<line x1="180" y1="0" x2="180" y2="220" stroke="#1a1714" stroke-width="4"/>` +
+          dots(scene.left, scene.seed, 0, 0, 172, 220, "#ef5d3a") +
+          dots(scene.right, scene.seed + 99, 188, 0, 172, 220, "#2f6fed") +
+          `</g>`,
       );
     case "memory":
       return svgDocument(
