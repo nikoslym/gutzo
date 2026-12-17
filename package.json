@@ -6,14 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --require ./test/stub-server-only.cjs --import tsx --test src/lib/scoring/*.test.ts src/lib/session/*.test.ts src/lib/challenges/*.test.ts src/lib/scenes/*.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "tsx": "^4.23.16",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
