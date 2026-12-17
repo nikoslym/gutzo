@@ -148,32 +148,46 @@ export function PlayRound({
 
   const seconds = Math.max(0, Math.ceil(remaining / 1000));
   const showTimer = phase === "exposure" || phase === "answer";
+  const windowMs =
+    phase === "exposure" ? (challenge.timer.exposureMs ?? remaining) : challenge.timer.answerMs;
+  const timerWidth = windowMs > 0 ? Math.max(0, Math.min(100, (remaining / windowMs) * 100)) : 0;
   const canLock = !choiceKinds.has(challenge.interaction.kind);
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
       <header className="grid gap-3">
         <div className="flex items-center justify-between text-sm">
-          <Link href="/" className="font-semibold tracking-[0.18em] text-coral">
-            GUTZO
+          <Link href="/" className="mark text-ink transition hover:text-coral">
+            Gutzo
           </Link>
           <span className="text-ink/60">
             Round {step} of {total}
           </span>
         </div>
         <p className="text-sm font-medium text-moss">{challenge.title}</p>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight">{challenge.prompt}</h1>
+        <h1 className="display text-[2.15rem] leading-[1.05] font-medium">{challenge.prompt}</h1>
         {showTimer ? (
-          <p className="flex items-baseline justify-between" aria-live="polite">
-            <span className="text-sm text-ink/60">{phase === "exposure" ? "Look" : "Answer"}</span>
-            <span className={`text-4xl font-semibold tabular-nums ${seconds <= 3 ? "text-coral" : ""}`}>
-              {seconds}
-            </span>
-          </p>
+          <div className="grid gap-2">
+            <p className="flex items-baseline justify-between" aria-live="polite">
+              <span className="text-sm text-ink/60">{phase === "exposure" ? "Look" : "Answer"}</span>
+              <span
+                key={seconds}
+                className={`tick text-4xl font-semibold tabular-nums ${seconds <= 3 ? "text-coral" : ""}`}
+              >
+                {seconds}
+              </span>
+            </p>
+            <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div
+                className={`timer-fill h-full rounded-full ${seconds <= 3 ? "bg-coral" : "bg-moss"}`}
+                style={{ width: `${timerWidth}%` }}
+              />
+            </div>
+          </div>
         ) : null}
       </header>
 
-      {phase === "loading" ? <p className="text-ink/60">Get ready…</p> : null}
+      {phase === "loading" ? <p className="waiting text-ink/60">Get ready…</p> : null}
 
       <GameBoard challenge={challenge} phase={phase} reveal={reveal} onDraft={onDraft} onCommit={onCommit} />
 
@@ -191,7 +205,7 @@ export function PlayRound({
       ) : null}
 
       {phase === "error" ? (
-        <div className="grid gap-3 rounded-3xl bg-card p-5">
+        <div className="panel grid gap-3 p-5">
           <p>{error}</p>
           <button type="button" className={primaryButton} onClick={() => setAttempt((value) => value + 1)}>
             Try again
@@ -200,9 +214,9 @@ export function PlayRound({
       ) : null}
 
       {phase === "reveal" && reveal ? (
-        <section className="grid gap-3 rounded-3xl bg-card p-5">
+        <section className="panel reveal-pop grid gap-3 p-5">
           <p className="text-sm text-ink/60">Round score</p>
-          <p className="text-6xl font-semibold tabular-nums text-coral">{reveal.score}</p>
+          <p className="display text-6xl leading-none font-semibold tabular-nums text-coral">{reveal.score}</p>
           <p>
             <span className="text-ink/60">You · </span>
             {reveal.playerLabel}

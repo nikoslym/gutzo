@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { primaryButton, Screen } from "@/components/screen";
+import { primaryButton, Screen, Wordmark } from "@/components/screen";
 
 export default function NotFound() {
   return (
     <Screen>
-      <p className="font-semibold tracking-[0.18em] text-coral">GUTZO</p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight">That round isn&apos;t here.</h1>
+      <Wordmark size="compact" />
+      <h1 className="display mt-6 text-4xl leading-none font-medium">That round isn&apos;t here.</h1>
       <Link href="/" className={`${primaryButton} mt-6`}>
         Back to the games
       </Link>

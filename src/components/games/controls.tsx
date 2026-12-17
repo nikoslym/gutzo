@@ -98,7 +98,7 @@ export function ChoiceList({
           key={choice.id}
           type="button"
           disabled={disabled}
-          className="min-h-14 rounded-2xl border border-line bg-card px-4 py-4 text-left text-lg font-semibold transition hover:border-coral disabled:opacity-50"
+          className="min-h-14 rounded-2xl border border-line bg-card px-4 py-4 text-left text-lg font-semibold shadow-[0_3px_0_#e4d9c8] transition hover:-translate-y-px hover:border-coral active:translate-y-0.5 active:shadow-none disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
           onClick={() => onChoose(choice.id)}
         >
           {choice.label}

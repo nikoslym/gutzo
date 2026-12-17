@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PlayRound } from "@/components/play-round";
-import { primaryButton, secondaryButton, Screen } from "@/components/screen";
+import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { dailyScore } from "@/lib/scoring/score";
 
@@ -16,12 +16,12 @@ export function DayPlay({ challenges }: { challenges: PublicChallenge[] }) {
     const total = dailyScore([scores[0], scores[1], scores[2]]);
     return (
       <Screen>
-        <p className="font-semibold tracking-[0.18em] text-coral">GUTZO</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight">Daily score</h1>
-        <p className="mt-2 text-7xl font-semibold tabular-nums text-coral">{total}</p>
+        <Wordmark size="compact" />
+        <h1 className="display mt-6 text-4xl leading-none font-medium">Daily score</h1>
+        <p className="display mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">{total}</p>
         <ol className="mt-6 grid gap-2">
           {challenges.map((challenge, round) => (
-            <li key={challenge.id} className="flex items-center justify-between rounded-2xl bg-card px-4 py-3">
+            <li key={challenge.id} className="panel flex items-center justify-between px-4 py-3">
               <span>{challenge.title}</span>
               <span className="font-semibold tabular-nums">{scores[round]}</span>
             </li>

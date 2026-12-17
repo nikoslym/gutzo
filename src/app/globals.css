@@ -8,6 +8,7 @@
   --color-coral: #ef5d3a;
   --color-moss: #2f6f4e;
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 body {
@@ -16,8 +17,192 @@ body {
   font-family: var(--font-sans), sans-serif;
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: -18%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 86% 8%, color-mix(in srgb, var(--color-coral) 30%, transparent), transparent 26%),
+    radial-gradient(circle at 8% 96%, color-mix(in srgb, var(--color-moss) 24%, transparent), transparent 24%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+.brand {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  flex-direction: column;
+}
+
+.brand-name,
+.mark {
+  font-family: var(--font-display);
+  font-weight: 620;
+  font-variation-settings: "SOFT" 40, "WONK" 1, "opsz" 144;
+  letter-spacing: -0.045em;
+  line-height: 0.8;
+}
+
+.brand-hero {
+  font-size: clamp(4.6rem, 20vw, 6.6rem);
+}
+
+.brand-compact {
+  font-size: 2.6rem;
+}
+
+.brand-name {
+  font-size: 1em;
+}
+
+.brand-tag {
+  display: block;
+  margin-top: 0.16em;
+  font-size: 0.318em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-coral);
+  white-space: nowrap;
+}
+
+.mark {
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 28, "WONK" 1, "opsz" 72;
+  letter-spacing: -0.03em;
+}
+
+.panel {
+  border-radius: 1.5rem;
+  background: var(--color-card);
+  box-shadow: 0 18px 32px -26px rgba(26, 23, 20, 0.85);
+}
+
+.rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.reveal-pop {
+  animation: pop 0.45s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+
+.tick {
+  display: inline-block;
+  transform-origin: center bottom;
+  animation: tick 0.28s ease;
+}
+
+.waiting {
+  animation: blink 1.3s ease-in-out infinite;
+}
+
+.timer-fill {
+  transition: width 120ms linear, background-color 180ms ease;
+}
+
 input[type="range"] {
   width: 100%;
-  accent-color: var(--color-coral);
   height: 2.25rem;
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  margin-top: -0.6rem;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: var(--color-coral);
+  box-shadow: 0 3px 0 #c2412a;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: var(--color-coral);
+  box-shadow: 0 3px 0 #c2412a;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2.5%, 1.5%, 0) scale(1.05);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tick {
+  from {
+    transform: translateY(3px) scale(0.92);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .rise,
+  .reveal-pop,
+  .tick,
+  .waiting {
+    animation: none;
+  }
+
+  .timer-fill {
+    transition: none;
+  }
 }
