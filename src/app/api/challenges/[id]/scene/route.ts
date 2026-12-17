@@ -13,7 +13,7 @@ export async function GET(
   return new Response(renderScene(scene), {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "no-store",
     },
   });
 }

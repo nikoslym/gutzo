@@ -247,7 +247,9 @@ export function toPublic(fixture: Fixture): PublicChallenge {
     unit: fixture.unit,
     timer: fixture.timer,
     interaction,
-    sceneUrl: fixture.scene ? `/api/challenges/${fixture.id}/scene` : undefined,
+    sceneUrl: fixture.scene
+      ? `/api/challenges/${fixture.id}/scene?v=${fixture.version}`
+      : undefined,
     sceneAlt: fixture.sceneAlt,
   };
 }
