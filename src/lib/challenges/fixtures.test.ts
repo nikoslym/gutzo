@@ -133,6 +133,22 @@ describe("public challenges", () => {
     assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }).id, "left");
   });
 
+  it("scores size variants, including the flipped bigger-than-reference round", () => {
+    const flipped = getFixture("size-car-whale")!;
+    const exact = buildReveal(flipped, { kind: "ratio", ratio: 30 / 4.5 });
+    assert.equal(exact.score, 100);
+    assert.match(buildReveal(flipped, { kind: "ratio", ratio: 5 }).playerLabel, /^5× the car$/);
+    const giraffe = getFixture("size-giraffe-person")!;
+    assert.equal(giraffe.interaction.kind === "size" && giraffe.interaction.axis, "height");
+    assert.equal(buildReveal(giraffe, { kind: "ratio", ratio: 0.32 }).score, 100);
+    for (const id of ["size-pitch-bus", "size-giraffe-person", "size-tower-statue", "size-car-whale"]) {
+      const fixture = getFixture(id)!;
+      if (fixture.interaction.kind !== "size" || fixture.answer.kind !== "ratio") throw new Error(id);
+      const percent = (fixture.answer.targetLength / fixture.answer.referenceLength) * 100;
+      assert.ok(percent > fixture.interaction.minPercent && percent < fixture.interaction.maxPercent, id);
+    }
+  });
+
   it("reveals the predict outcome only from the scored result", () => {
     const fixture = getFixture("predict-ball")!;
     const reveal = buildReveal(fixture, { kind: "choice", id: "left" });

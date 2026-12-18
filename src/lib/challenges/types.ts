@@ -76,9 +76,15 @@ export type PublicInteraction =
       referenceLength: number;
       referenceUnit: string;
       targetLabel: string;
+      /** Target as a percent of the reference; above 100 means the target is the bigger one. */
       minPercent: number;
       maxPercent: number;
+      referenceIcon?: SizeIcon;
+      targetIcon?: SizeIcon;
+      axis?: "length" | "height";
     };
+
+export type SizeIcon = "whale" | "car" | "bus" | "pitch" | "giraffe" | "person" | "tower" | "statue";
 
 export type PublicChallenge = {
   id: string;

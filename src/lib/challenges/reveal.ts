@@ -41,6 +41,7 @@ function playerLabel(fixture: Fixture, submission: PlayerAnswer): string {
   if (submission.kind === "ratio") {
     const reference =
       fixture.interaction.kind === "size" ? fixture.interaction.referenceLabel : "the reference";
+    if (submission.ratio > 1) return `${formatNumber(Math.round(submission.ratio * 10) / 10)}× the ${reference}`;
     return `${formatNumber(submission.ratio * 100)}% of the ${reference}`;
   }
   if (fixture.interaction.kind === "percent") return `${formatNumber(submission.value)}%`;
