@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { PlayRound } from "@/components/play-round";
+import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import type { PublicChallenge } from "@/lib/challenges/types";
+import { sessionAverage, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+
+type RoundRecord = {
+  challenge: PublicChallenge;
+  score: number;
+};
+
+type Deal = {
+  current: PublicChallenge;
+  deck: PublicChallenge[];
+};
+
+export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
+  const [deal, setDeal] = useState<Deal | null>(null);
+  const [records, setRecords] = useState<RoundRecord[]>([]);
+  const [done, setDone] = useState(false);
+  const [run, setRun] = useState(0);
+
+  if (deal === null && typeof window !== "undefined" && pool.length > 0) {
+    const picked = takeNextChallenge([], null, pool);
+    setDeal({ current: picked.challenge, deck: picked.deck });
+  }
+
+  if (done) {
+    const total = sessionTotal(records.map((record) => record.score));
+    const average = sessionAverage(records.map((record) => record.score));
+    return (
+      <Screen>
+        <Wordmark size="compact" />
+        <p className="mt-6 text-sm font-medium text-moss">Practice</p>
+        <h1 className="display mt-2 text-4xl leading-none font-medium">Session summary</h1>
+        <p className="display reveal-pop mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">
+          {total}
+        </p>
+        <p className="mt-2 text-ink/70">
+          {records.length} quiz{records.length === 1 ? "" : "zes"} · average {average}
+        </p>
+        <ol className="mt-6 grid gap-2">
+          {records.map((record, index) => (
+            <li
+              key={`${record.challenge.id}-${index}`}
+              className="panel flex items-center justify-between gap-3 px-4 py-3"
+            >
+              <span>
+                <span className="block text-sm text-ink/55">Quiz {index + 1}</span>
+                <span className="font-semibold leading-5">{record.challenge.prompt}</span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{record.score}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className={primaryButton}
+            onClick={() => {
+              const restarted = takeNextChallenge([], null, pool);
+              setRecords([]);
+              setDone(false);
+              setDeal({ current: restarted.challenge, deck: restarted.deck });
+              setRun((value) => value + 1);
+            }}
+          >
+            New session
+          </button>
+          <Link href="/" className={secondaryButton}>
+            Home
+          </Link>
+        </div>
+      </Screen>
+    );
+  }
+
+  if (!deal) {
+    return <p className="px-5 py-6 text-ink/60">Get ready…</p>;
+  }
+
+  const active = deal;
+  const quizNumber = records.length + 1;
+  const runningTotal = sessionTotal(records.map((record) => record.score));
+
+  function advance(score: number, end: boolean) {
+    const nextRecords = [...records, { challenge: active.current, score }];
+    setRecords(nextRecords);
+    if (end) {
+      setDone(true);
+      return;
+    }
+    const picked = takeNextChallenge(active.deck, active.current.id, pool);
+    setDeal({ current: picked.challenge, deck: picked.deck });
+    setRun((value) => value + 1);
+  }
+
+  return (
+    <PlayRound
+      key={`${run}-${active.current.id}`}
+      challenge={active.current}
+      step={quizNumber}
+      progressLabel={`Quiz ${quizNumber}`}
+      sessionTotal={runningTotal}
+      completeLabel="Next quiz"
+      onComplete={(score) => advance(score, false)}
+      onEndSession={(score) => advance(score, true)}
+      endSessionLabel={records.length === 0 ? "End after this quiz" : "End session"}
+    />
+  );
+}

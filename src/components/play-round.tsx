@@ -16,12 +16,22 @@ export function PlayRound({
   total = 1,
   onComplete,
   completeLabel = "Continue",
+  onEndSession,
+  endSessionLabel = "End session",
+  progressLabel,
+  sessionTotal,
 }: {
   challenge: PublicChallenge;
   step?: number;
   total?: number;
   onComplete?: (score: number) => void;
   completeLabel?: string;
+  onEndSession?: (score: number) => void;
+  endSessionLabel?: string;
+  /** Overrides the default “Round X of Y” label. */
+  progressLabel?: string;
+  /** Running session total shown in the header during practice. */
+  sessionTotal?: number;
 }) {
   const [attempt, setAttempt] = useState(0);
   const sessionKey = `${challenge.id}:${attempt}`;
@@ -162,7 +172,8 @@ export function PlayRound({
             Gutzo
           </Link>
           <span className="text-ink/60">
-            Round {step} of {total}
+            {progressLabel ?? `Round ${step} of ${total}`}
+            {sessionTotal !== undefined ? ` · ${sessionTotal}` : ""}
           </span>
         </div>
         <p className="text-sm font-medium text-moss">{challenge.title}</p>
@@ -229,9 +240,20 @@ export function PlayRound({
           {reveal.deltaLabel ? <p className="text-sm text-ink/70">{reveal.deltaLabel}</p> : null}
           <p className="text-sm leading-6">{reveal.fact}</p>
           {onComplete ? (
-            <button type="button" className={primaryButton} onClick={() => onComplete(reveal.score)}>
-              {completeLabel}
-            </button>
+            <div className="grid gap-3">
+              <button type="button" className={primaryButton} onClick={() => onComplete(reveal.score)}>
+                {completeLabel}
+              </button>
+              {onEndSession ? (
+                <button
+                  type="button"
+                  className={secondaryButton}
+                  onClick={() => onEndSession(reveal.score)}
+                >
+                  {endSessionLabel}
+                </button>
+              ) : null}
+            </div>
           ) : (
             <div className="flex flex-wrap gap-3">
               <button type="button" className={primaryButton} onClick={() => setAttempt((value) => value + 1)}>
