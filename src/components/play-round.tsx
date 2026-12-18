@@ -201,7 +201,14 @@ export function PlayRound({
 
       {phase === "loading" ? <p className="waiting text-ink/60">Get ready…</p> : null}
 
-      <GameBoard challenge={challenge} phase={phase} reveal={reveal} onDraft={onDraft} onCommit={onCommit} />
+      <GameBoard
+        key={sessionKey}
+        challenge={challenge}
+        phase={phase}
+        reveal={reveal}
+        onDraft={onDraft}
+        onCommit={onCommit}
+      />
 
       {phase === "answer" && canLock ? (
         <button

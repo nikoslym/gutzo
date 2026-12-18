@@ -75,6 +75,12 @@ export function PredictGame({ challenge, phase, reveal, onDraft }: GameProps) {
   const position = useBall(frames, playing);
   const [guess, setGuess] = useState<number | null>(null);
 
+  // GuessSlider remounts each answer window, but this mark state survives
+  // "Play again" / loading unless we clear it with the round.
+  useEffect(() => {
+    if (phase === "loading" || phase === "exposure") setGuess(null);
+  }, [phase, challenge.id]);
+
   if (interaction.kind !== "predict") return null;
   if (phase === "loading" || phase === "error") return null;
 
