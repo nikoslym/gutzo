@@ -2,7 +2,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { DayPlay } from "@/components/day-play";
 import { getFixture, toPublic } from "@/lib/challenges/fixtures";
-import { challengeIdsForDate, challengeIdsForDayNumber } from "@/lib/challenges/schedule";
+import {
+  athensDateKey,
+  challengeIdsForDate,
+  challengeIdsForDayNumber,
+  dateKeyForDayNumber,
+} from "@/lib/challenges/schedule";
 import type { PublicChallenge } from "@/lib/challenges/types";
 
 export const metadata = {
@@ -29,13 +34,16 @@ async function TodayDay({
   await connection();
   const params = await searchParams;
   const raw = Array.isArray(params.day) ? params.day[0] : params.day;
-  const override = raw === undefined ? null : challengeIdsForDayNumber(Number(raw));
+  const dayNumber = raw === undefined ? null : Number(raw);
+  const override = dayNumber === null ? null : challengeIdsForDayNumber(dayNumber);
   const ids = override ?? challengeIdsForDate(new Date());
+  const dateKey =
+    (dayNumber === null ? null : dateKeyForDayNumber(dayNumber)) ?? athensDateKey(new Date());
   const challenges = ids.map((id) => {
     const fixture = getFixture(id);
     if (!fixture) throw new Error(`Missing sample challenge ${id}`);
     return toPublic(fixture);
   }) satisfies PublicChallenge[];
 
-  return <DayPlay challenges={challenges} />;
+  return <DayPlay challenges={challenges} dateKey={dateKey} />;
 }

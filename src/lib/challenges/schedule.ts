@@ -61,3 +61,13 @@ export function challengeIdsForDayNumber(dayNumber: number): readonly string[] |
   }
   return DAY_LINEUPS[dayNumber - 1];
 }
+
+/** Calendar key for a curated day number (1–10), used on the results screen. */
+export function dateKeyForDayNumber(dayNumber: number): string | null {
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > DAY_LINEUPS.length) {
+    return null;
+  }
+  const start = utcNoonForAthensDate(SCHEDULE_START);
+  const stamp = new Date(start + (dayNumber - 1) * 86_400_000);
+  return stamp.toISOString().slice(0, 10);
+}

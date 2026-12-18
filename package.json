@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --require ./test/stub-server-only.cjs --import tsx --test src/lib/scoring/*.test.ts src/lib/session/*.test.ts src/lib/challenges/*.test.ts src/lib/scenes/*.test.ts"
+    "test": "node --require ./test/stub-server-only.cjs --import tsx --test src/lib/scoring/*.test.ts src/lib/session/*.test.ts src/lib/challenges/*.test.ts src/lib/scenes/*.test.ts src/lib/share/*.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",
