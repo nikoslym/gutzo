@@ -72,104 +72,28 @@ export function dateKeyForDayNumber(dayNumber: number): string | null {
   return stamp.toISOString().slice(0, 10);
 }
 
-/** Quizzes that never appear in the daily run — practice bank only. */
-export const PRACTICE_ONLY_IDS = [
-  "numerical-nile",
-  "numerical-everest",
-  "numerical-eiffel",
-  "numerical-moon",
-  "numerical-sun",
-  "numerical-sunlight-minutes",
-  "numerical-heartbeats",
-  "percentage-oxygen",
-  "percentage-ocean",
-  "percentage-body-water",
-  "percentage-land",
-  "percentage-brain-weight",
-  "percentage-sleep",
-  "quantity-practice",
-  "quantity-cluster",
-  "quantity-scatter",
-  "quantity-dense",
-  "quantity-rings",
-  "quantity-mixed-shapes",
-  "which-side-practice",
-  "which-side-dots",
-  "which-side-crowd",
-  "which-side-tight",
-  "which-side-mixed",
-  "which-side-three-bias",
-  "visual-memory-green",
-  "visual-memory-colors",
-  "visual-memory-red",
-  "visual-memory-yellow",
-  "visual-memory-circles-squares",
-  "time-practice",
-  "spatial-practice",
-  "spatial-posts",
-  "spatial-wide",
-  "spatial-close",
-  "spatial-high-rail",
-  "spatial-desk",
-  "predict-ball",
-  "predict-five-pockets",
-  "predict-lob",
-  "size-whale-bus",
-  "size-pitch-bus",
-  "size-tower-statue",
-  "size-car-whale",
-] as const;
-
 export type PracticeCatalogEntry = {
   id: string;
-  source: "past" | "practice";
-  /** Present when the quiz came from a past daily. */
-  dateKey?: string;
-  dayNumber?: number;
+  source: "practice";
 };
 
-/** Past daily quizzes only — today's lineup stays out of practice. */
-export function pastDailyEntries(date: Date = new Date()): PracticeCatalogEntry[] {
-  const todayIndex = dayIndexForDate(date);
-  const entries: PracticeCatalogEntry[] = [];
-  const seen = new Set<string>();
-  for (let day = 0; day < todayIndex; day += 1) {
-    const dateKey = dateKeyForDayNumber(day + 1);
-    for (const id of DAY_LINEUPS[day]) {
-      if (seen.has(id)) continue;
-      seen.add(id);
-      entries.push({
-        id,
-        source: "past",
-        dateKey: dateKey ?? undefined,
-        dayNumber: day + 1,
-      });
-    }
-  }
-  return entries;
-}
-
-/** Past dailies plus practice-only quizzes. */
-export function practiceCatalog(date: Date = new Date()): PracticeCatalogEntry[] {
-  const past = pastDailyEntries(date);
-  const seen = new Set(past.map((entry) => entry.id));
-  const practiceOnly = PRACTICE_ONLY_IDS.filter((id) => !seen.has(id)).map((id) => ({
-    id,
-    source: "practice" as const,
-  }));
-  return [...past, ...practiceOnly];
+/**
+ * Practice bank only — daily quizzes stay unique and never appear here.
+ * Pass the practice ids from listPracticeIds() so schedule stays free of the fixture module.
+ */
+export function practiceCatalog(practiceIds: readonly string[]): PracticeCatalogEntry[] {
+  return practiceIds.map((id) => ({ id, source: "practice" as const }));
 }
 
 /**
  * Three practice quizzes with different mechanics when the pool allows.
- * Prefers mixing past and practice-only ids.
  */
 export function pickPracticeSet(
-  date: Date = new Date(),
+  practiceIds: readonly string[],
   random: () => number = Math.random,
   typeForId: (id: string) => string | undefined,
 ): string[] {
-  const catalog = practiceCatalog(date);
+  const catalog = practiceCatalog(practiceIds);
   const byType = new Map<string, string[]>();
   for (const entry of catalog) {
     const type = typeForId(entry.id);

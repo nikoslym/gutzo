@@ -8,6 +8,7 @@ import {
   type PredictConfig,
 } from "@/lib/challenges/physics";
 import { DAY_LINEUPS } from "@/lib/challenges/schedule";
+import { PRACTICE_BANK_FIXTURES } from "@/lib/challenges/practice-bank";
 import { VARIANT_FIXTURES } from "@/lib/challenges/variant-fixtures";
 import type {
   GameType,
@@ -746,6 +747,7 @@ export const FIXTURES: readonly Fixture[] = [
     sceneAlt: "Practice posts beside a 9 metre rail",
   },
   ...VARIANT_FIXTURES,
+  ...PRACTICE_BANK_FIXTURES,
 ];
 
 const FIXTURE_BY_ID = new Map(FIXTURES.map((fixture) => [fixture.id, fixture]));
@@ -759,6 +761,16 @@ export function getFixture(id: string): Fixture | undefined {
 
 export function listFixtures(): readonly Fixture[] {
   return FIXTURES;
+}
+
+/** Every quiz that is not in the curated daily run — practice bank only. */
+export function listPracticeFixtures(): Fixture[] {
+  const daily = new Set<string>(DAY_LINEUPS.flatMap((day) => [...day]));
+  return FIXTURES.filter((fixture) => !daily.has(fixture.id));
+}
+
+export function listPracticeIds(): string[] {
+  return listPracticeFixtures().map((fixture) => fixture.id);
 }
 
 export function challengeIdForType(type: string): string | null {

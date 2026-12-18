@@ -193,7 +193,7 @@ export function SizeGame({ challenge, phase, reveal, onDraft }: GameProps) {
         <GuessSlider
           min={interaction.minPercent}
           max={interaction.maxPercent}
-          step={1}
+          step={interaction.step ?? 1}
           disabled={false}
           text={(value) =>
             value > 100

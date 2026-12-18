@@ -82,6 +82,8 @@ export type PublicInteraction =
       referenceIcon?: SizeIcon;
       targetIcon?: SizeIcon;
       axis?: "length" | "height";
+      /** Slider step in percentage points; defaults to 1. */
+      step?: number;
     };
 
 export type SizeIcon = "whale" | "car" | "bus" | "pitch" | "giraffe" | "person" | "tower" | "statue";

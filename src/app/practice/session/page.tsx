@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PracticeSession } from "@/components/practice-session";
 import { secondaryButton, Screen, Wordmark } from "@/components/screen";
-import { getFixture, toPublic } from "@/lib/challenges/fixtures";
-import { practiceCatalog } from "@/lib/challenges/schedule";
+import { listPracticeFixtures, toPublic } from "@/lib/challenges/fixtures";
 
 export const metadata = {
   title: "Practice session · Gutzo",
@@ -20,10 +19,7 @@ export default function PracticeSessionPage() {
 
 async function PracticeSessionLoader() {
   await connection();
-  const pool = practiceCatalog(new Date()).flatMap((entry) => {
-    const fixture = getFixture(entry.id);
-    return fixture ? [toPublic(fixture)] : [];
-  });
+  const pool = listPracticeFixtures().map(toPublic);
 
   if (pool.length === 0) {
     return (

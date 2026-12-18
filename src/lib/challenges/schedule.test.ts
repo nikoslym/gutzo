@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getFixture, listFixtures } from "@/lib/challenges/fixtures";
+import { getFixture, listFixtures, listPracticeIds } from "@/lib/challenges/fixtures";
 import {
   athensDateKey,
   challengeIdsForDate,
   challengeIdsForDayNumber,
   DAY_LINEUPS,
   dayIndexForDate,
-  pastDailyEntries,
   pickPracticeSet,
-  PRACTICE_ONLY_IDS,
   practiceCatalog,
   SCHEDULE_START,
 } from "@/lib/challenges/schedule";
@@ -60,37 +58,37 @@ describe("ten-day schedule", () => {
     assert.equal(challengeIdsForDayNumber(11), null);
   });
 
-  it("files every bank quiz under exactly one of daily or practice-only", () => {
+  it("keeps daily quizzes unique and files everything else under practice", () => {
     const daily = new Set<string>(DAY_LINEUPS.flat());
-    const practice = new Set<string>(PRACTICE_ONLY_IDS);
-    assert.equal(practice.size, PRACTICE_ONLY_IDS.length, "duplicate practice id");
-    for (const id of practice) {
-      assert.ok(getFixture(id), `missing ${id}`);
-      assert.equal(daily.has(id), false, `${id} would spoil a daily`);
+    const practice = new Set(listPracticeIds());
+    assert.equal(practice.size, listPracticeIds().length, "duplicate practice id");
+    for (const id of daily) {
+      assert.equal(practice.has(id), false, `${id} daily quiz leaked into practice`);
     }
     for (const fixture of listFixtures()) {
       assert.ok(daily.has(fixture.id) || practice.has(fixture.id), `${fixture.id} is in no pool`);
     }
+    assert.ok(practice.size >= 80, `practice bank too small: ${practice.size}`);
   });
 
-  it("keeps today's daily out of practice and includes practice-only quizzes", () => {
-    const onDayTwo = new Date("2026-12-18T12:00:00+02:00");
-    const past = pastDailyEntries(onDayTwo);
-    assert.ok(past.some((entry) => entry.id === "numerical-mariana"));
-    assert.equal(
-      past.some((entry) => (DAY_LINEUPS[1] as readonly string[]).includes(entry.id)),
-      false,
-    );
-    const catalog = practiceCatalog(onDayTwo);
-    for (const id of PRACTICE_ONLY_IDS) {
-      assert.ok(catalog.some((entry) => entry.id === id && entry.source === "practice"));
+  it("builds practice sessions only from the practice bank", () => {
+    const practiceIds = listPracticeIds();
+    const catalog = practiceCatalog(practiceIds);
+    assert.equal(catalog.length, practiceIds.length);
+    assert.ok(catalog.every((entry) => entry.source === "practice"));
+    for (const id of DAY_LINEUPS.flat()) {
+      assert.equal(
+        catalog.some((entry) => entry.id === id),
+        false,
+        `${id} must stay out of practice`,
+      );
     }
     let unit = 0;
     const random = () => {
       unit += 0.17;
       return unit % 1;
     };
-    const set = pickPracticeSet(onDayTwo, random, (id) => getFixture(id)?.type);
+    const set = pickPracticeSet(practiceIds, random, (id) => getFixture(id)?.type);
     assert.equal(set.length, 3);
     assert.equal(new Set(set).size, 3);
   });

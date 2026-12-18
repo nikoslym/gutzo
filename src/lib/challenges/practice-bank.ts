@@ -1,0 +1,1166 @@
+import "server-only";
+
+import type { Fixture } from "@/lib/challenges/fixtures";
+import {
+  landingBin,
+  PREDICT_BINS,
+  predictInteraction,
+  withAutoPause,
+  type PredictConfig,
+} from "@/lib/challenges/physics";
+import { spatialDistance, type MemoryShape, type SpatialScene } from "@/lib/scenes/render";
+
+type MemoryItem = Pick<MemoryShape, "shape" | "color" | "flash"> & { size?: number };
+
+const BLUE = "#2f6fed";
+const RED = "#ef5d3a";
+const YELLOW = "#e6b325";
+const GREEN = "#2f6f4e";
+const NAVY = "#1f3a8a";
+const SKY = "#4f8ff0";
+const FOREST = "#1f5c3a";
+const LEAF = "#5fae4f";
+
+const QUANTITY_SCORING = { method: "log_proportional" as const, L: 1.1 };
+const BOARD = { gravity: 420, ground: 200, radius: 10, step: 0.05, width: 320, height: 220 };
+const TWO_SIDES = [
+  { id: "left", label: "Left" },
+  { id: "right", label: "Right" },
+];
+const THREE_SECTIONS = [
+  { id: "left", label: "Left" },
+  { id: "middle", label: "Middle" },
+  { id: "right", label: "Right" },
+];
+const COLOR_CHOICES = [
+  { id: "blue", label: "Blue" },
+  { id: "red", label: "Red" },
+  { id: "yellow", label: "Yellow" },
+  { id: "green", label: "Green" },
+];
+
+function memoryLayout(items: MemoryItem[], seed: number): MemoryShape[] {
+  let state = seed;
+  const next = () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+  const order = items.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const cols = 6;
+  const rows = Math.ceil(items.length / cols);
+  return order.map((itemIndex, slot) => {
+    const item = items[itemIndex]!;
+    const col = slot % cols;
+    const row = Math.floor(slot / cols);
+    return {
+      shape: item.shape,
+      color: item.color,
+      flash: item.flash,
+      size: item.size ?? 11 + Math.round(next() * 3),
+      x: Math.round(34 + col * 58 + (next() - 0.5) * 14),
+      y: Math.round(220 / (rows * 2) + row * (220 / rows) + (next() - 0.5) * 14),
+    };
+  });
+}
+
+function repeat(count: number, item: MemoryItem): MemoryItem[] {
+  return Array.from({ length: count }, () => ({ ...item }));
+}
+
+function quantity(
+  id: string,
+  count: number,
+  seed: number,
+  options: {
+    layout?: "scatter" | "clusters" | "grid" | "ring";
+    mixedShapes?: boolean;
+    subset?: { color: string; count: number };
+    exposureMs?: number;
+    max?: number;
+    prompt?: string;
+    unit?: string;
+    fact: string;
+    sceneAlt: string;
+  },
+): Fixture {
+  const answerCount = options.subset?.count ?? count;
+  const unit = options.unit ?? (options.mixedShapes || options.subset ? "shapes" : "dots");
+  return {
+    id,
+    version: 1,
+    type: "quantity",
+    title: "Quantity estimation",
+    prompt: options.prompt ?? `How many ${unit} appeared?`,
+    unit,
+    timer: { exposureMs: options.exposureMs ?? 3_600, answerMs: 8_000 },
+    interaction: { kind: "quantity", min: 0, max: options.max ?? Math.max(80, count + 20), step: 1 },
+    scoring: QUANTITY_SCORING,
+    answer: { kind: "number", value: answerCount, display: `${answerCount} ${unit}` },
+    fact: options.fact,
+    scene: {
+      kind: "dots",
+      seed,
+      count,
+      layout: options.layout,
+      mixedShapes: options.mixedShapes,
+      subset: options.subset,
+    },
+    sceneAlt: options.sceneAlt,
+  };
+}
+
+function whichSide(
+  id: string,
+  left: number,
+  right: number,
+  options: {
+    middle?: number;
+    sizeBias?: boolean;
+    packed?: number;
+    mixedColors?: boolean;
+    seed: number;
+    fact: string;
+    sceneAlt: string;
+  },
+): Fixture {
+  const counts =
+    options.middle === undefined
+      ? { left, right }
+      : { left, middle: options.middle, right };
+  const winner = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]!;
+  const three = options.middle !== undefined;
+  return {
+    id,
+    version: 1,
+    type: "which_side",
+    title: three ? "Which section has more?" : "Which side has more?",
+    prompt: three ? "Which section has the most dots?" : "Which side has more dots?",
+    timer: { answerMs: three ? 7_500 : 7_000 },
+    interaction: {
+      kind: "choice",
+      choices: three ? [...THREE_SECTIONS] : [...TWO_SIDES],
+    },
+    scoring: { method: "binary" },
+    answer: {
+      kind: "choice",
+      id: winner[0],
+      display: winner[0][0]!.toUpperCase() + winner[0].slice(1),
+    },
+    fact: options.fact,
+    scene: {
+      kind: "sides",
+      seed: options.seed,
+      left,
+      right,
+      middle: options.middle,
+      sizeBias: options.sizeBias,
+      packed: options.packed,
+      mixedColors: options.mixedColors,
+    },
+    sceneAlt: options.sceneAlt,
+  };
+}
+
+function timeQuiz(
+  id: string,
+  durationMs: number,
+  motion: "steady" | "ease" | "pause" | "surge" | "bounce" | "zigzag",
+  fact: string,
+): Fixture {
+  const seconds = durationMs / 1000;
+  return {
+    id,
+    version: 1,
+    type: "time",
+    title: "Time estimation",
+    prompt: "How long did the dot take to cross?",
+    unit: "seconds",
+    timer: { exposureMs: durationMs + 1_000, answerMs: 8_000 },
+    interaction: { kind: "duration", min: 0, max: Math.max(12, Math.ceil(seconds) + 4), step: 0.1 },
+    scoring: { method: "relative", floor: 1, tolerance: Math.max(0.2, seconds * 0.06) },
+    answer: { kind: "number", value: seconds, display: `${seconds.toFixed(1)} seconds` },
+    fact,
+    scene: { kind: "time", durationMs, motion },
+    sceneAlt: `A ${motion} crossing lasting ${seconds.toFixed(1)} seconds`,
+  };
+}
+
+function spatial(
+  id: string,
+  prompt: string,
+  unit: string,
+  scene: SpatialScene,
+  options: { max: number; step: number; floor: number; tolerance: number; sceneAlt: string; fact: (d: string) => string },
+): Fixture {
+  const value = Math.round(spatialDistance(scene) * 10) / 10;
+  const display = `${value.toLocaleString("en-US")} ${unit}`;
+  return {
+    id,
+    version: 1,
+    type: "spatial",
+    title: "Spatial estimation",
+    prompt,
+    unit,
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "distance", min: 0, max: options.max, step: options.step },
+    scoring: { method: "relative", floor: options.floor, tolerance: options.tolerance },
+    answer: { kind: "number", value, display },
+    fact: options.fact(display),
+    scene,
+    sceneAlt: options.sceneAlt,
+  };
+}
+
+function predict(
+  id: string,
+  prompt: string,
+  physics: PredictConfig,
+  fact: string,
+): Fixture {
+  const bin = landingBin(physics);
+  return {
+    id,
+    version: 1,
+    type: "predict",
+    title: "Predict the outcome",
+    prompt,
+    timer: { exposureMs: Math.round(physics.pause * 1000) + 900, answerMs: 7_000 },
+    interaction: predictInteraction(physics),
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: bin.id, display: `The ${bin.label.toLowerCase()} pocket` },
+    fact,
+    physics,
+  };
+}
+
+function numerical(
+  id: string,
+  prompt: string,
+  unit: string,
+  slider: { max: number; step: number },
+  scoring: { floor: number; tolerance: number },
+  value: number,
+  display: string,
+  fact: string,
+): Fixture {
+  return {
+    id,
+    version: 1,
+    type: "numerical",
+    title: "Numerical estimation",
+    prompt,
+    unit,
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "slider", min: 0, max: slider.max, step: slider.step },
+    scoring: { method: "relative", ...scoring },
+    answer: { kind: "number", value, display },
+    fact,
+  };
+}
+
+function percentage(id: string, prompt: string, value: number, tolerance: number, fact: string): Fixture {
+  return {
+    id,
+    version: 1,
+    type: "percentage",
+    title: "Percentage estimation",
+    prompt,
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "percent" },
+    scoring: { method: "absolute_tolerance", tolerance },
+    answer: { kind: "number", value, display: `${value}%` },
+    fact,
+  };
+}
+
+function size(
+  id: string,
+  prompt: string,
+  interaction: Extract<Fixture["interaction"], { kind: "size" }>,
+  targetLength: number,
+  display: string,
+  fact: string,
+  scoring: Fixture["scoring"] = { method: "ratio", floor: 0.05, tolerance: 0.02 },
+): Fixture {
+  return {
+    id,
+    version: 1,
+    type: "size",
+    title: "Size estimation",
+    prompt,
+    timer: { answerMs: 12_000 },
+    interaction,
+    scoring,
+    answer: {
+      kind: "ratio",
+      targetLength,
+      referenceLength: interaction.referenceLength,
+      display,
+    },
+    fact,
+  };
+}
+
+const QUANTITY: Fixture[] = [
+  quantity("practice-quantity-scatter-a", 24, 401, {
+    layout: "scatter",
+    fact: "There were 24 dots scattered across the field.",
+    sceneAlt: "A light scatter of colorful dots",
+  }),
+  quantity("practice-quantity-scatter-b", 37, 403, {
+    layout: "scatter",
+    fact: "There were 37 dots. Mid-sized fields are easy to overcount if you double-count clumps.",
+    sceneAlt: "A mid-sized scatter of colorful dots",
+  }),
+  quantity("practice-quantity-scatter-c", 52, 407, {
+    layout: "scatter",
+    max: 100,
+    exposureMs: 3_200,
+    fact: "There were 52 dots. Dense scatters reward a quick area estimate.",
+    sceneAlt: "A dense scatter of colorful dots",
+  }),
+  quantity("practice-quantity-clumps-a", 28, 409, {
+    layout: "clusters",
+    fact: "There were 28 dots in a few clumps.",
+    sceneAlt: "Dots in a few small clumps",
+  }),
+  quantity("practice-quantity-clumps-b", 44, 419, {
+    layout: "clusters",
+    fact: "There were 44 dots packed into clumps.",
+    sceneAlt: "Dots packed into clumps",
+  }),
+  quantity("practice-quantity-clumps-c", 58, 421, {
+    layout: "clusters",
+    max: 100,
+    exposureMs: 3_200,
+    fact: "There were 58 dots. Overlapping clumps hide the true count.",
+    sceneAlt: "Crowded clumps of dots",
+  }),
+  quantity("practice-quantity-grid-a", 30, 431, {
+    layout: "grid",
+    fact: "There were 30 dots on a gappy grid.",
+    sceneAlt: "Dots on a sparse uneven grid",
+  }),
+  quantity("practice-quantity-grid-b", 45, 433, {
+    layout: "grid",
+    max: 90,
+    fact: "There were 45 dots. Missing cells throw off a quick rows×columns multiply.",
+    sceneAlt: "Dots on a denser uneven grid",
+  }),
+  quantity("practice-quantity-rings-a", 26, 439, {
+    layout: "ring",
+    mixedShapes: true,
+    prompt: "How many shapes appeared?",
+    unit: "shapes",
+    fact: "There were 26 shapes on the rings.",
+    sceneAlt: "Mixed shapes on rings",
+  }),
+  quantity("practice-quantity-rings-b", 39, 443, {
+    layout: "ring",
+    mixedShapes: true,
+    prompt: "How many shapes appeared?",
+    unit: "shapes",
+    fact: "There were 39 shapes on three rings.",
+    sceneAlt: "A fuller set of mixed shapes on rings",
+  }),
+  quantity("practice-quantity-mixed-a", 21, 449, {
+    mixedShapes: true,
+    prompt: "How many shapes appeared?",
+    unit: "shapes",
+    fact: "There were 21 shapes. Mixing forms splits your attention.",
+    sceneAlt: "A light mix of circles, squares, and triangles",
+  }),
+  quantity("practice-quantity-mixed-b", 34, 457, {
+    mixedShapes: true,
+    prompt: "How many shapes appeared?",
+    unit: "shapes",
+    fact: "There were 34 shapes of mixed kinds.",
+    sceneAlt: "A denser mix of circles, squares, and triangles",
+  }),
+  quantity("practice-quantity-red-a", 40, 461, {
+    mixedShapes: true,
+    subset: { color: "#ef5d3a", count: 14 },
+    prompt: "How many red items appeared? Ignore the other colors.",
+    unit: "red items",
+    exposureMs: 4_000,
+    fact: "There were 14 red items among 40 in total.",
+    sceneAlt: "Mixed shapes with some red items",
+  }),
+  quantity("practice-quantity-red-b", 48, 463, {
+    mixedShapes: true,
+    subset: { color: "#ef5d3a", count: 22 },
+    prompt: "How many red items appeared? Ignore the other colors.",
+    unit: "red items",
+    exposureMs: 4_200,
+    max: 90,
+    fact: "There were 22 red items among 48 in total.",
+    sceneAlt: "Mixed shapes with many red items",
+  }),
+  quantity("practice-quantity-blue-only", 42, 467, {
+    mixedShapes: true,
+    subset: { color: "#2f6fed", count: 16 },
+    prompt: "How many blue items appeared? Ignore the other colors.",
+    unit: "blue items",
+    exposureMs: 4_000,
+    fact: "There were 16 blue items among 42 in total.",
+    sceneAlt: "Mixed shapes with some blue items",
+  }),
+];
+
+const WHICH_SIDE: Fixture[] = [
+  whichSide("practice-which-side-plain-a", 16, 12, {
+    seed: 501,
+    fact: "The left side had 16 dots and the right had 12.",
+    sceneAlt: "Two groups of dots, left ahead",
+  }),
+  whichSide("practice-which-side-plain-b", 15, 19, {
+    seed: 503,
+    fact: "The right side had 19 dots and the left had 15.",
+    sceneAlt: "Two groups of dots, right ahead",
+  }),
+  whichSide("practice-which-side-bias-a", 13, 18, {
+    seed: 509,
+    sizeBias: true,
+    fact: "The right had 18 small dots; the left had 13 big ones.",
+    sceneAlt: "Bigger dots on the left, more dots on the right",
+  }),
+  whichSide("practice-which-side-bias-b", 20, 14, {
+    seed: 511,
+    sizeBias: true,
+    fact: "The left had 20 small dots; the right had 14 big ones.",
+    sceneAlt: "Bigger dots on the right, more dots on the left",
+  }),
+  whichSide("practice-which-side-packed-a", 21, 17, {
+    seed: 521,
+    packed: 0,
+    fact: "The left had 21 dots in a tight patch; the right had 17 spread out.",
+    sceneAlt: "Packed left, spread right",
+  }),
+  whichSide("practice-which-side-packed-b", 16, 22, {
+    seed: 523,
+    packed: 1,
+    fact: "The right had 22 dots in a tight patch; the left had 16 spread out.",
+    sceneAlt: "Spread left, packed right",
+  }),
+  whichSide("practice-which-side-mixed-a", 18, 15, {
+    seed: 529,
+    mixedColors: true,
+    fact: "The left had 18 multicolored dots and the right had 15.",
+    sceneAlt: "Two multicolored groups, left ahead",
+  }),
+  whichSide("practice-which-side-mixed-b", 14, 19, {
+    seed: 541,
+    mixedColors: true,
+    fact: "The right had 19 multicolored dots and the left had 14.",
+    sceneAlt: "Two multicolored groups, right ahead",
+  }),
+  whichSide("practice-which-side-three-a", 12, 14, {
+    seed: 547,
+    middle: 17,
+    fact: "The middle had 17 dots, the right 14, and the left 12.",
+    sceneAlt: "Three sections, middle ahead",
+  }),
+  whichSide("practice-which-side-three-b", 18, 13, {
+    seed: 557,
+    middle: 15,
+    fact: "The left had 18 dots, the middle 15, and the right 13.",
+    sceneAlt: "Three sections, left ahead",
+  }),
+  whichSide("practice-which-side-three-bias-a", 14, 19, {
+    seed: 563,
+    middle: 16,
+    sizeBias: true,
+    fact: "The right had 19 small dots, the middle 16, and the left 14 big ones.",
+    sceneAlt: "Three sections with size bias, right ahead",
+  }),
+];
+
+const TIME: Fixture[] = [
+  timeQuiz("practice-time-steady-a", 3_200, "steady", "A steady crossing took 3.2 seconds."),
+  timeQuiz("practice-time-steady-b", 5_400, "steady", "A steady crossing took 5.4 seconds."),
+  timeQuiz("practice-time-ease-a", 3_800, "ease", "Easing in and out still adds up to 3.8 seconds."),
+  timeQuiz("practice-time-ease-b", 6_400, "ease", "Easing in and out still adds up to 6.4 seconds."),
+  timeQuiz("practice-time-pause-a", 4_600, "pause", "Including the mid-track pause, the crossing took 4.6 seconds."),
+  timeQuiz("practice-time-pause-b", 7_000, "pause", "Including the mid-track pause, the crossing took 7.0 seconds."),
+  timeQuiz("practice-time-surge-a", 3_100, "surge", "The surge made the finish look faster, but the whole crossing was 3.1 seconds."),
+  timeQuiz("practice-time-surge-b", 4_900, "surge", "The surge made the finish look faster, but the whole crossing was 4.9 seconds."),
+  timeQuiz("practice-time-bounce-a", 3_700, "bounce", "The bouncing path still took 3.7 seconds."),
+  timeQuiz("practice-time-bounce-b", 5_600, "bounce", "The bouncing path still took 5.6 seconds."),
+  timeQuiz("practice-time-zigzag-a", 3_300, "zigzag", "The zigzag path took 3.3 seconds end to end."),
+  timeQuiz("practice-time-zigzag-b", 5_100, "zigzag", "The zigzag path took 5.1 seconds end to end."),
+];
+
+const SPATIAL: Fixture[] = [
+  spatial(
+    "practice-spatial-posts-a",
+    "How far apart are the two posts? The green rail is 10 metres.",
+    "metres",
+    { kind: "spatial", leftX: 80, rightX: 300, railX1: 40, railX2: 180, railMeters: 10 },
+    {
+      max: 40,
+      step: 0.5,
+      floor: 2,
+      tolerance: 0.5,
+      sceneAlt: "Two posts beside a 10 metre rail",
+      fact: (d) => `The posts are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-posts-b",
+    "How far apart are the two posts? The green rail is 6 metres.",
+    "metres",
+    { kind: "spatial", leftX: 50, rightX: 310, railX1: 60, railX2: 180, railMeters: 6 },
+    {
+      max: 40,
+      step: 0.5,
+      floor: 1.5,
+      tolerance: 0.4,
+      sceneAlt: "Two posts beside a 6 metre rail",
+      fact: (d) => `The posts are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-shelves-a",
+    "How far apart are the two shelves? The green rail is 80 cm.",
+    "centimetres",
+    {
+      kind: "spatial",
+      orientation: "vertical",
+      leftX: 48,
+      rightX: 168,
+      railX1: 100,
+      railX2: 180,
+      railMeters: 80,
+      railLabel: "80 cm",
+    },
+    {
+      max: 250,
+      step: 1,
+      floor: 15,
+      tolerance: 5,
+      sceneAlt: "Two shelves beside an 80 cm rail",
+      fact: (d) => `The shelves are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-shelves-b",
+    "How far apart are the two shelves? The green rail is 1.5 metres.",
+    "metres",
+    {
+      kind: "spatial",
+      orientation: "vertical",
+      leftX: 40,
+      rightX: 210,
+      railX1: 90,
+      railX2: 180,
+      railMeters: 1.5,
+    },
+    {
+      max: 6,
+      step: 0.1,
+      floor: 0.3,
+      tolerance: 0.1,
+      sceneAlt: "Two shelves beside a 1.5 metre rail",
+      fact: (d) => `The shelves are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-map-a",
+    "How far apart are the two pins? The green bar is 5 km.",
+    "kilometres",
+    {
+      kind: "spatial",
+      orientation: "diagonal",
+      leftX: 50,
+      leftY: 40,
+      rightX: 290,
+      rightY: 160,
+      railX1: 40,
+      railX2: 160,
+      railMeters: 5,
+      railLabel: "5 km",
+    },
+    {
+      max: 25,
+      step: 0.1,
+      floor: 1,
+      tolerance: 0.4,
+      sceneAlt: "Two map pins with a 5 km scale bar",
+      fact: (d) => `As the crow flies, the pins are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-map-b",
+    "How far apart are the two pins? The green bar is 1 km.",
+    "kilometres",
+    {
+      kind: "spatial",
+      orientation: "diagonal",
+      leftX: 70,
+      leftY: 60,
+      rightX: 270,
+      rightY: 150,
+      railX1: 50,
+      railX2: 130,
+      railMeters: 1,
+      railLabel: "1 km",
+    },
+    {
+      max: 10,
+      step: 0.1,
+      floor: 0.4,
+      tolerance: 0.15,
+      sceneAlt: "Two map pins with a 1 km scale bar",
+      fact: (d) => `As the crow flies, the pins are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-high-rail-a",
+    "How far apart are the two posts? The green rail is 15 metres.",
+    "metres",
+    { kind: "spatial", leftX: 120, rightX: 250, railX1: 40, railX2: 310, railY: 22, railMeters: 15 },
+    {
+      max: 30,
+      step: 0.5,
+      floor: 1,
+      tolerance: 0.3,
+      sceneAlt: "Two posts under a long 15 metre rail",
+      fact: (d) => `The posts are ${d} apart.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-perspective-a",
+    "The green rail at the front is 8 metres. How far apart are the two posts at the back?",
+    "metres",
+    {
+      kind: "spatial",
+      leftX: 100,
+      rightX: 250,
+      railX1: 50,
+      railX2: 210,
+      railMeters: 8,
+      farScale: 0.5,
+    },
+    {
+      max: 40,
+      step: 0.5,
+      floor: 2,
+      tolerance: 0.5,
+      sceneAlt: "Perspective field with an 8 metre front rail",
+      fact: (d) => `The posts are ${d} apart. Perspective shrinks the back of the field.`,
+    },
+  ),
+  spatial(
+    "practice-spatial-desk-a",
+    "How far apart are the two marks? The green ruler is 15 cm.",
+    "centimetres",
+    { kind: "spatial", leftX: 70, rightX: 290, railX1: 40, railX2: 130, railMeters: 15, railLabel: "15 cm" },
+    {
+      max: 80,
+      step: 1,
+      floor: 4,
+      tolerance: 2,
+      sceneAlt: "Two marks beside a 15 cm ruler",
+      fact: (d) => `The marks are ${d} apart.`,
+    },
+  ),
+];
+
+const MEMORY: Fixture[] = [
+  {
+    id: "practice-memory-color-blue",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which color appeared most often?",
+    timer: { exposureMs: 3_200, answerMs: 8_000 },
+    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "blue", display: "Blue" },
+    fact: "Blue appeared six times, just ahead of red with five.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: BLUE }),
+          ...repeat(3, { shape: "square", color: BLUE }),
+          ...repeat(3, { shape: "circle", color: RED }),
+          ...repeat(2, { shape: "square", color: RED }),
+          ...repeat(2, { shape: "circle", color: YELLOW }),
+          { shape: "square", color: YELLOW },
+          ...repeat(2, { shape: "circle", color: GREEN }),
+          { shape: "square", color: GREEN },
+        ],
+        601,
+      ),
+    },
+    sceneAlt: "Colored shapes with blue ahead",
+  },
+  {
+    id: "practice-memory-color-red",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which color appeared most often?",
+    timer: { exposureMs: 3_200, answerMs: 8_000 },
+    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "red", display: "Red" },
+    fact: "Red appeared seven times, ahead of green with five.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(4, { shape: "circle", color: RED }),
+          ...repeat(3, { shape: "square", color: RED }),
+          ...repeat(3, { shape: "circle", color: GREEN }),
+          ...repeat(2, { shape: "square", color: GREEN }),
+          ...repeat(2, { shape: "circle", color: BLUE }),
+          { shape: "square", color: BLUE },
+          ...repeat(2, { shape: "circle", color: YELLOW }),
+          { shape: "square", color: YELLOW },
+        ],
+        607,
+      ),
+    },
+    sceneAlt: "Colored shapes with red ahead",
+  },
+  {
+    id: "practice-memory-shapes-circles",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which shape appeared most often?",
+    timer: { exposureMs: 3_400, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "circle", label: "Circles" },
+        { id: "square", label: "Squares" },
+        { id: "triangle", label: "Triangles" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "circle", display: "Circles" },
+    fact: "There were seven circles, five squares, and four triangles.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: BLUE }),
+          ...repeat(2, { shape: "circle", color: RED }),
+          ...repeat(2, { shape: "circle", color: GREEN }),
+          ...repeat(2, { shape: "square", color: YELLOW }),
+          ...repeat(2, { shape: "square", color: RED }),
+          { shape: "square", color: BLUE },
+          ...repeat(2, { shape: "triangle", color: GREEN }),
+          ...repeat(2, { shape: "triangle", color: YELLOW }),
+        ],
+        613,
+      ),
+    },
+    sceneAlt: "Mixed shapes with circles ahead",
+  },
+  {
+    id: "practice-memory-circles-vs-squares",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Were there more circles or more squares?",
+    timer: { exposureMs: 3_000, answerMs: 7_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "circle", label: "More circles" },
+        { id: "square", label: "More squares" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "circle", display: "More circles" },
+    fact: "There were ten circles and eight squares.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(4, { shape: "circle", color: BLUE, size: 12 }),
+          ...repeat(3, { shape: "circle", color: RED, size: 12 }),
+          ...repeat(3, { shape: "circle", color: GREEN, size: 12 }),
+          ...repeat(3, { shape: "square", color: YELLOW, size: 14 }),
+          ...repeat(3, { shape: "square", color: RED, size: 14 }),
+          ...repeat(2, { shape: "square", color: BLUE, size: 14 }),
+        ],
+        617,
+      ),
+    },
+    sceneAlt: "Circles and squares in close counts",
+  },
+  {
+    id: "practice-memory-flash-red",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Across both flashes, which color appeared most often?",
+    timer: { exposureMs: 3_600, answerMs: 8_000 },
+    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "red", display: "Red" },
+    fact: "Across both flashes, red appeared seven times, ahead of blue with five.",
+    scene: {
+      kind: "memory",
+      flashMs: 3_400,
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: RED, flash: 1 }),
+          ...repeat(2, { shape: "square", color: BLUE, flash: 1 }),
+          { shape: "circle", color: GREEN, flash: 1 },
+          { shape: "square", color: YELLOW, flash: 1 },
+          ...repeat(4, { shape: "square", color: RED, flash: 2 }),
+          ...repeat(3, { shape: "circle", color: BLUE, flash: 2 }),
+          { shape: "circle", color: GREEN, flash: 2 },
+          { shape: "square", color: YELLOW, flash: 2 },
+        ],
+        619,
+      ),
+    },
+    sceneAlt: "Two flashes of colored shapes",
+  },
+  {
+    id: "practice-memory-shades-sky",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which shade appeared most often?",
+    timer: { exposureMs: 3_600, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "navy", label: "Navy" },
+        { id: "sky", label: "Sky blue" },
+        { id: "forest", label: "Forest green" },
+        { id: "leaf", label: "Leaf green" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "sky", display: "Sky blue" },
+    fact: "Sky blue appeared six times, navy five, forest four, and leaf three.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: SKY }),
+          ...repeat(3, { shape: "square", color: SKY }),
+          ...repeat(3, { shape: "circle", color: NAVY }),
+          ...repeat(2, { shape: "square", color: NAVY }),
+          ...repeat(2, { shape: "circle", color: FOREST }),
+          ...repeat(2, { shape: "square", color: FOREST }),
+          ...repeat(2, { shape: "circle", color: LEAF }),
+          { shape: "square", color: LEAF },
+        ],
+        631,
+      ),
+    },
+    sceneAlt: "Close blue and green shades with sky ahead",
+  },
+];
+
+const PREDICT: Fixture[] = [
+  predict(
+    "practice-predict-fast-peg",
+    "The ball is heading for the peg. Where will it land?",
+    withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 36,
+      vx: 210,
+      vy: -20,
+      pegs: [{ x: 170, y: 130, r: 16 }],
+      bins: PREDICT_BINS,
+    }),
+    "The peg knocked the ball off its path. Watch the bounce, not the first heading.",
+  ),
+  predict(
+    "practice-predict-two-pegs-b",
+    "Two pegs stand in the way. Where will the ball land?",
+    withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 36,
+      vx: 210,
+      vy: -60,
+      pegs: [
+        { x: 150, y: 130, r: 14 },
+        { x: 230, y: 150, r: 14 },
+      ],
+      bins: PREDICT_BINS,
+    }),
+    "Both pegs matter: the first redirects, and the second finishes the job.",
+  ),
+  predict(
+    "practice-predict-wall-b",
+    "The box has walls. Where will the ball land?",
+    withAutoPause({
+      ...BOARD,
+      x0: 40,
+      y0: 120,
+      vx: 340,
+      vy: -200,
+      walls: true,
+      pegs: [{ x: 120, y: 140, r: 14 }],
+      bins: PREDICT_BINS,
+    }),
+    "The wall bounce decides the pocket more than the peg does.",
+  ),
+  predict(
+    "practice-predict-lob-b",
+    "A high lob is heading for the peg. Where will it land?",
+    withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 180,
+      vx: 90,
+      vy: -340,
+      pegs: [{ x: 170, y: 100, r: 16 }],
+      bins: PREDICT_BINS,
+    }),
+    "The lob clipped the peg near the top and fell short of the far pocket.",
+  ),
+  predict(
+    "practice-predict-five-b",
+    "Five pockets wait below. Where will the ball land?",
+    withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 40,
+      vx: 150,
+      vy: 0,
+      pegs: [{ x: 160, y: 150, r: 16 }],
+      bins: [
+        { id: "far-left", label: "Far left", x1: 0, x2: 64 },
+        { id: "left", label: "Left", x1: 64, x2: 128 },
+        { id: "middle", label: "Middle", x1: 128, x2: 192 },
+        { id: "right", label: "Right", x1: 192, x2: 256 },
+        { id: "far-right", label: "Far right", x1: 256, x2: 320 },
+      ],
+    }),
+    "With five pockets, a small bounce shifts the landing by a whole section.",
+  ),
+];
+
+const SIZE: Fixture[] = [
+  size(
+    "practice-size-whale-bike",
+    "A blue whale is 30 metres long. Resize the car to about the length of a bicycle beside it — 1.8 metres.",
+    {
+      kind: "size",
+      referenceLabel: "blue whale",
+      referenceLength: 30,
+      referenceUnit: "metres",
+      targetLabel: "bicycle",
+      referenceIcon: "whale",
+      targetIcon: "car",
+      minPercent: 2,
+      maxPercent: 40,
+    },
+    1.8,
+    "6% of the whale (1.8 metres)",
+    "A bicycle is about 1.8 metres long — tiny beside a blue whale.",
+  ),
+  size(
+    "practice-size-pitch-car",
+    "A football pitch is 105 metres long. Resize the car to its real length beside it.",
+    {
+      kind: "size",
+      referenceLabel: "football pitch",
+      referenceLength: 105,
+      referenceUnit: "metres",
+      targetLabel: "car",
+      referenceIcon: "pitch",
+      targetIcon: "car",
+      minPercent: 1,
+      maxPercent: 30,
+    },
+    4.5,
+    "4% of the pitch (4.5 metres)",
+    "A car is about 4.5 metres long, roughly one twenty-third of a pitch.",
+  ),
+  size(
+    "practice-size-tower-person",
+    "The Eiffel Tower is 330 metres tall. Resize the person to their real height beside it.",
+    {
+      kind: "size",
+      referenceLabel: "Eiffel Tower",
+      referenceLength: 330,
+      referenceUnit: "metres",
+      targetLabel: "person",
+      referenceIcon: "tower",
+      targetIcon: "person",
+      axis: "height",
+      minPercent: 0.1,
+      maxPercent: 5,
+      step: 0.1,
+    },
+    1.75,
+    "0.5% of the tower (1.75 metres)",
+    "A person is vanishingly small beside the Eiffel Tower — about half a percent of its height.",
+  ),
+  size(
+    "practice-size-giraffe-tower",
+    "A giraffe is 5.5 metres tall. Now flip it: resize the Eiffel Tower to its real height beside the giraffe.",
+    {
+      kind: "size",
+      referenceLabel: "giraffe",
+      referenceLength: 5.5,
+      referenceUnit: "metres",
+      targetLabel: "Eiffel Tower",
+      referenceIcon: "giraffe",
+      targetIcon: "tower",
+      axis: "height",
+      minPercent: 1_000,
+      maxPercent: 8_000,
+    },
+    330,
+    "60× the giraffe (330 metres)",
+    "The Eiffel Tower is about sixty giraffes tall. Scaling up from a small reference is hard.",
+    { method: "ratio", floor: 5, tolerance: 2 },
+  ),
+  size(
+    "practice-size-bus-person-height",
+    "A city bus is about 3 metres tall. Resize the person to their real height beside it.",
+    {
+      kind: "size",
+      referenceLabel: "bus",
+      referenceLength: 3,
+      referenceUnit: "metres",
+      targetLabel: "person",
+      referenceIcon: "bus",
+      targetIcon: "person",
+      axis: "height",
+      minPercent: 20,
+      maxPercent: 90,
+    },
+    1.75,
+    "58% of the bus (1.75 metres)",
+    "An adult comes up a bit over halfway on a city bus.",
+  ),
+];
+
+const TEXT: Fixture[] = [
+  numerical(
+    "practice-numerical-amazon",
+    "How long is the Amazon River?",
+    "kilometres",
+    { max: 12_000, step: 50 },
+    { floor: 500, tolerance: 100 },
+    6_400,
+    "About 6,400 kilometres",
+    "The Amazon is about 6,400 kilometres long, neck and neck with the Nile depending on how you measure.",
+  ),
+  numerical(
+    "practice-numerical-sahara",
+    "About how large is the Sahara Desert?",
+    "million square kilometres",
+    { max: 20, step: 0.1 },
+    { floor: 1, tolerance: 0.5 },
+    9.2,
+    "About 9.2 million km²",
+    "The Sahara covers roughly 9.2 million square kilometres — about the size of China or the United States.",
+  ),
+  numerical(
+    "practice-numerical-olympic-pool",
+    "How long is an Olympic swimming pool?",
+    "metres",
+    { max: 100, step: 1 },
+    { floor: 5, tolerance: 1 },
+    50,
+    "50 metres",
+    "An Olympic pool is 50 metres long and at least 2 metres deep.",
+  ),
+  numerical(
+    "practice-numerical-light-year",
+    "About how many kilometres are in one light-year?",
+    "trillion kilometres",
+    { max: 20, step: 0.1 },
+    { floor: 1, tolerance: 0.5 },
+    9.5,
+    "About 9.5 trillion kilometres",
+    "A light-year is roughly 9.5 trillion kilometres — the distance light travels in a year.",
+  ),
+  numerical(
+    "practice-numerical-chess",
+    "How many squares are on a chessboard?",
+    "squares",
+    { max: 200, step: 1 },
+    { floor: 8, tolerance: 0 },
+    64,
+    "64 squares",
+    "A chessboard is an 8×8 grid of 64 squares.",
+  ),
+  numerical(
+    "practice-numerical-marathon",
+    "How long is a marathon?",
+    "kilometres",
+    { max: 80, step: 0.1 },
+    { floor: 2, tolerance: 0.5 },
+    42.2,
+    "42.2 kilometres",
+    "A marathon is 42.195 kilometres, usually rounded to 42.2.",
+  ),
+  percentage(
+    "practice-percentage-earth-land-ice",
+    "What percentage of Earth's land surface is covered by ice?",
+    10,
+    20,
+    "About 10% of Earth's land is permanently covered by ice, mostly in Antarctica and Greenland.",
+  ),
+  percentage(
+    "practice-percentage-saltwater-fish",
+    "Roughly what percentage of fish species live in salt water?",
+    58,
+    25,
+    "A bit over half of known fish species — around 58% — live in salt water.",
+  ),
+  percentage(
+    "practice-percentage-gold-jewelry",
+    "About what percentage of mined gold ends up in jewelry?",
+    50,
+    25,
+    "Roughly half of all mined gold is used in jewelry.",
+  ),
+  percentage(
+    "practice-percentage-bees-honey",
+    "About what percentage of the world's food crops depend on pollinators like bees?",
+    35,
+    25,
+    "Around one third of global food crops depend to some degree on animal pollinators.",
+  ),
+  percentage(
+    "practice-percentage-plastic-recycled",
+    "Roughly what percentage of plastic ever produced has been recycled?",
+    9,
+    20,
+    "Only about 9% of all plastic ever made has been recycled.",
+  ),
+  percentage(
+    "practice-percentage-human-dna",
+    "Humans and chimpanzees share about what percentage of their DNA?",
+    98,
+    15,
+    "Humans and chimpanzees share roughly 98% of their DNA.",
+  ),
+];
+
+/** Parameterized practice-only quizzes. Never appear in the daily lineup. */
+export const PRACTICE_BANK_FIXTURES: readonly Fixture[] = [
+  ...QUANTITY,
+  ...WHICH_SIDE,
+  ...TIME,
+  ...SPATIAL,
+  ...MEMORY,
+  ...PREDICT,
+  ...SIZE,
+  ...TEXT,
+];
