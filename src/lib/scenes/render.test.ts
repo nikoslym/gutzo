@@ -3,6 +3,38 @@ import { describe, it } from "node:test";
 import { getFixture } from "@/lib/challenges/fixtures";
 import { renderScene } from "@/lib/scenes/render";
 
+function itemCount(svg: string): number {
+  const body = svg.replace(/<defs>[\s\S]*?<\/defs>/, "").replace(/<rect width="360"[^>]*\/>/, "");
+  return body.match(/<(circle|rect|path) /g)?.length ?? 0;
+}
+
+describe("quantity variants", () => {
+  for (const id of ["quantity-clumps", "quantity-grid", "quantity-rings", "quantity-mixed-shapes"]) {
+    it(`draws exactly the answer count for ${id}`, () => {
+      const fixture = getFixture(id)!;
+      assert.equal(fixture.answer.kind, "number");
+      if (fixture.answer.kind !== "number") return;
+      assert.equal(itemCount(renderScene(fixture.scene!)), fixture.answer.value);
+    });
+  }
+
+  it("keeps the subset colour unique to the counted items", () => {
+    const fixture = getFixture("quantity-red-only")!;
+    const svg = renderScene(fixture.scene!);
+    const body = svg.replace(/<defs>[\s\S]*?<\/defs>/, "");
+    assert.equal(itemCount(svg), 44);
+    assert.equal(body.match(/#ef5d3a/g)?.length, 17);
+    assert.equal(body.includes("#c45c26"), false);
+    assert.equal(body.includes("dot-speckle"), false);
+  });
+
+  it("mixes shapes when asked", () => {
+    const svg = renderScene(getFixture("quantity-mixed-shapes")!.scene!);
+    assert.match(svg, /<path d="M/);
+    assert.match(svg, /<rect x=/);
+  });
+});
+
 describe("scene svg", () => {
   it("draws quantity and which-side scenes without an answer attribute", () => {
     const quantity = getFixture("quantity-dots")!;

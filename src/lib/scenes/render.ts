@@ -9,8 +9,19 @@ export type MemoryShape = {
 /** How the time-crossing dot travels — not only duration. */
 export type TimeMotion = "steady" | "ease" | "pause" | "surge" | "bounce" | "zigzag";
 
+export type DotLayout = "scatter" | "clusters" | "grid" | "ring";
+
 export type SceneSpec =
-  | { kind: "dots"; seed: number; count: number }
+  | {
+      kind: "dots";
+      seed: number;
+      count: number;
+      layout?: DotLayout;
+      /** Mix circles, squares, and triangles; every item still counts. */
+      mixedShapes?: boolean;
+      /** Only these items are the answer; the rest of `count` are distractors in other colors. */
+      subset?: { color: string; count: number };
+    }
   | { kind: "sides"; seed: number; left: number; right: number }
   | { kind: "memory"; shapes: MemoryShape[] }
   | { kind: "time"; durationMs: number; motion?: TimeMotion }
@@ -123,6 +134,144 @@ function variedDots(count: number, seed: number, x: number, y: number, width: nu
   return markup;
 }
 
+type Point = { x: number; y: number };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function layoutPoints(count: number, layout: DotLayout, random: () => number): Point[] {
+  const pad = 14;
+  const width = 360;
+  const height = 220;
+  const points: Point[] = [];
+  switch (layout) {
+    case "scatter":
+      for (let i = 0; i < count; i += 1) {
+        points.push({ x: pad + random() * (width - pad * 2), y: pad + random() * (height - pad * 2) });
+      }
+      break;
+    case "clusters": {
+      const clumps = 3 + Math.floor(random() * 3);
+      const centers = Array.from({ length: clumps }, () => ({
+        x: 60 + random() * (width - 120),
+        y: 50 + random() * (height - 100),
+      }));
+      for (let i = 0; i < count; i += 1) {
+        const center = centers[i % clumps]!;
+        const angle = random() * Math.PI * 2;
+        const distance = Math.sqrt(random()) * 42;
+        points.push({
+          x: clamp(center.x + Math.cos(angle) * distance, pad, width - pad),
+          y: clamp(center.y + Math.sin(angle) * distance, pad, height - pad),
+        });
+      }
+      break;
+    }
+    case "grid": {
+      const cols = Math.ceil(Math.sqrt((count * width) / height) * 1.15);
+      const rows = Math.ceil((count * 1.15) / cols);
+      const cells: Point[] = [];
+      for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+          cells.push({
+            x: pad + 8 + ((width - pad * 2 - 16) * (col + 0.5)) / cols,
+            y: pad + 8 + ((height - pad * 2 - 16) * (row + 0.5)) / rows,
+          });
+        }
+      }
+      for (let i = cells.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(random() * (i + 1));
+        [cells[i], cells[j]] = [cells[j]!, cells[i]!];
+      }
+      for (const cell of cells.slice(0, count)) {
+        points.push({ x: cell.x + (random() - 0.5) * 8, y: cell.y + (random() - 0.5) * 8 });
+      }
+      break;
+    }
+    case "ring": {
+      const rings = [34, 62, 90];
+      const weights = rings.map((radius) => radius);
+      const total = weights.reduce((sum, value) => sum + value, 0);
+      let placed = 0;
+      rings.forEach((radius, index) => {
+        const share =
+          index === rings.length - 1 ? count - placed : Math.round((count * weights[index]!) / total);
+        const offset = random() * Math.PI * 2;
+        for (let i = 0; i < share; i += 1) {
+          const angle = offset + (i / share) * Math.PI * 2 + (random() - 0.5) * 0.25;
+          points.push({
+            x: clamp(180 + Math.cos(angle) * radius * 1.55, pad, width - pad),
+            y: clamp(110 + Math.sin(angle) * radius, pad, height - pad),
+          });
+        }
+        placed += share;
+      });
+      break;
+    }
+    default: {
+      const unreachable: never = layout;
+      return unreachable;
+    }
+  }
+  return points;
+}
+
+type ItemShape = "circle" | "square" | "triangle";
+
+function shapeMarkup(shape: ItemShape, cx: number, cy: number, r: number, paint: string): string {
+  const x = cx.toFixed(1);
+  const y = cy.toFixed(1);
+  if (shape === "circle") return `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" ${paint}/>`;
+  if (shape === "square") {
+    const side = r * 1.7;
+    return `<rect x="${(cx - side / 2).toFixed(1)}" y="${(cy - side / 2).toFixed(1)}" width="${side.toFixed(1)}" height="${side.toFixed(1)}" rx="2" ${paint}/>`;
+  }
+  const h = r * 1.9;
+  return `<path d="M${x} ${(cy - h / 2).toFixed(1)}L${(cx + h / 2).toFixed(1)} ${(cy + h / 2).toFixed(1)}L${(cx - h / 2).toFixed(1)} ${(cy + h / 2).toFixed(1)}Z" ${paint}/>`;
+}
+
+/** Layout-aware quantity scene: clusters, near-grids, rings, mixed shapes, and colour subsets. */
+function quantityItems(scene: Extract<SceneSpec, { kind: "dots" }>): string {
+  const positions = mulberry32(scene.seed);
+  const styles = mulberry32(scene.seed * 31 + 7);
+  const points = layoutPoints(scene.count, scene.layout ?? "scatter", positions);
+  const shapes: ItemShape[] = scene.mixedShapes ? ["circle", "square", "triangle"] : ["circle"];
+  const subsetCount = scene.subset?.count ?? 0;
+  const subsetSlots = new Set<number>();
+  while (subsetSlots.size < Math.min(subsetCount, points.length)) {
+    subsetSlots.add(Math.floor(styles() * points.length));
+  }
+  // Distractors must never read as the subset colour, so drop warm reds and red-flecked textures.
+  const distractorColors = scene.subset
+    ? QUANTITY_DOT_COLORS.filter((color) => !["#ef5d3a", "#c45c26", "#d4a017"].includes(color))
+    : QUANTITY_DOT_COLORS;
+  const textures = scene.subset
+    ? ["url(#dot-stripe)", "url(#dot-hatch)"]
+    : ["url(#dot-stripe)", "url(#dot-hatch)", "url(#dot-speckle)", "url(#dot-ring)"];
+
+  return points
+    .map((point, index) => {
+      const shape = shapes[Math.floor(styles() * shapes.length)]!;
+      const radius = 5.5 + styles() * 4.5;
+      if (subsetSlots.has(index) && scene.subset) {
+        return shapeMarkup(shape, point.x, point.y, radius, `fill="${escapeXml(scene.subset.color)}"`);
+      }
+      const roll = styles();
+      if (roll < 0.45) {
+        const color = distractorColors[Math.floor(styles() * distractorColors.length)]!;
+        return shapeMarkup(shape, point.x, point.y, radius, `fill="${color}"`);
+      }
+      if (roll < 0.8) {
+        const texture = textures[Math.floor(styles() * textures.length)]!;
+        return shapeMarkup(shape, point.x, point.y, radius, `fill="${texture}" stroke="#1a1714" stroke-width="0.8"`);
+      }
+      const color = distractorColors[Math.floor(styles() * distractorColors.length)]!;
+      return shapeMarkup(shape, point.x, point.y, radius, `fill="#fffaf3" stroke="${color}" stroke-width="2.2"`);
+    })
+    .join("");
+}
+
 function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
   const seconds = durationMs / 1000;
   const dur = `${seconds}s`;
@@ -193,7 +342,9 @@ export function renderScene(scene: SceneSpec): string {
         "0 0 360 220",
         quantityDotDefs() +
           `<rect width="360" height="220" rx="20" fill="#fffaf3"/>` +
-          variedDots(scene.count, scene.seed, 0, 0, 360, 220),
+          (scene.layout || scene.mixedShapes || scene.subset
+            ? quantityItems(scene)
+            : variedDots(scene.count, scene.seed, 0, 0, 360, 220)),
       );
     case "sides":
       return svgDocument(

@@ -2,6 +2,7 @@ import "server-only";
 
 import { landingBin, PREDICT, PREDICT_BINS, sampleFrames } from "@/lib/challenges/physics";
 import { DAY_LINEUPS } from "@/lib/challenges/schedule";
+import { VARIANT_FIXTURES } from "@/lib/challenges/variant-fixtures";
 import type {
   GameType,
   PublicChallenge,
@@ -746,6 +747,7 @@ export const FIXTURES: readonly Fixture[] = [
     scene: { kind: "spatial", leftX: 70, rightX: 300, railX1: 50, railX2: 170, railMeters: 9 },
     sceneAlt: "Practice posts beside a 9 metre rail",
   },
+  ...VARIANT_FIXTURES,
 ];
 
 const FIXTURE_BY_ID = new Map(FIXTURES.map((fixture) => [fixture.id, fixture]));
