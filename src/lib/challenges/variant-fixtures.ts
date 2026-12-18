@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Fixture } from "@/lib/challenges/fixtures";
-import type { MemoryShape } from "@/lib/scenes/render";
+import { spatialDistance, type MemoryShape, type SpatialScene } from "@/lib/scenes/render";
 
 type MemoryItem = Pick<MemoryShape, "shape" | "color" | "flash"> & { size?: number };
 
@@ -367,8 +367,131 @@ const MEMORY_VARIANTS: Fixture[] = [
   },
 ];
 
+function spatialFixture(options: {
+  id: string;
+  prompt: string;
+  unit: string;
+  scene: SpatialScene;
+  max: number;
+  step: number;
+  floor: number;
+  tolerance: number;
+  sceneAlt: string;
+  fact: (display: string) => string;
+}): Fixture {
+  const value = Math.round(spatialDistance(options.scene) * 10) / 10;
+  const display = `${value.toLocaleString("en-US")} ${options.unit}`;
+  return {
+    id: options.id,
+    version: 1,
+    type: "spatial",
+    title: "Spatial estimation",
+    prompt: options.prompt,
+    unit: options.unit,
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "distance", min: 0, max: options.max, step: options.step },
+    scoring: { method: "relative", floor: options.floor, tolerance: options.tolerance },
+    answer: { kind: "number", value, display },
+    fact: options.fact(display),
+    scene: options.scene,
+    sceneAlt: options.sceneAlt,
+  };
+}
+
+const SPATIAL_VARIANTS: Fixture[] = [
+  spatialFixture({
+    id: "spatial-shelves",
+    prompt: "How far apart are the two shelves? The green rail is 1 metre.",
+    unit: "metres",
+    scene: {
+      kind: "spatial",
+      orientation: "vertical",
+      leftX: 52,
+      rightX: 196,
+      railX1: 120,
+      railX2: 200,
+      railMeters: 1,
+    },
+    max: 5,
+    step: 0.1,
+    floor: 0.25,
+    tolerance: 0.05,
+    sceneAlt: "Two shelves on a wall beside a 1 metre rail",
+    fact: (display) => `The shelves are ${display} apart. Vertical gaps tend to look bigger than the same gap lying flat.`,
+  }),
+  spatialFixture({
+    id: "spatial-map-pins",
+    prompt: "How far apart are the two pins? The green bar is 2 km.",
+    unit: "kilometres",
+    scene: {
+      kind: "spatial",
+      orientation: "diagonal",
+      leftX: 60,
+      leftY: 50,
+      rightX: 300,
+      rightY: 170,
+      railX1: 40,
+      railX2: 140,
+      railMeters: 2,
+      railLabel: "2 km",
+    },
+    max: 15,
+    step: 0.1,
+    floor: 0.6,
+    tolerance: 0.15,
+    sceneAlt: "Two pins on a map with a 2 km scale bar",
+    fact: (display) => `As the crow flies, the pins are ${display} apart. Diagonals are longer than either side of the box around them.`,
+  }),
+  spatialFixture({
+    id: "spatial-high-rail",
+    prompt: "How far apart are the two posts? The green rail is 20 metres.",
+    unit: "metres",
+    scene: { kind: "spatial", leftX: 140, rightX: 230, railX1: 30, railX2: 330, railY: 22, railMeters: 20 },
+    max: 30,
+    step: 0.5,
+    floor: 1,
+    tolerance: 0.3,
+    sceneAlt: "Two posts under a long 20 metre rail",
+    fact: (display) => `The posts are ${display} apart. A long reference on a different row makes the gap harder to scale.`,
+  }),
+  spatialFixture({
+    id: "spatial-perspective",
+    prompt: "The green rail at the front is 10 metres. How far apart are the two posts at the back?",
+    unit: "metres",
+    scene: {
+      kind: "spatial",
+      leftX: 112,
+      rightX: 244,
+      railX1: 40,
+      railX2: 200,
+      railMeters: 10,
+      farScale: 0.55,
+    },
+    max: 40,
+    step: 0.5,
+    floor: 2,
+    tolerance: 0.5,
+    sceneAlt: "A field in perspective with a rail at the front and two posts at the back",
+    fact: (display) =>
+      `The posts are ${display} apart. The back edge of the field is drawn at about half size, so the gap is nearly double what it looks.`,
+  }),
+  spatialFixture({
+    id: "spatial-desk",
+    prompt: "How far apart are the two marks? The green ruler is 30 cm.",
+    unit: "centimetres",
+    scene: { kind: "spatial", leftX: 64, rightX: 306, railX1: 40, railX2: 150, railMeters: 30, railLabel: "30 cm" },
+    max: 150,
+    step: 1,
+    floor: 6,
+    tolerance: 2,
+    sceneAlt: "Two marks beside a 30 cm ruler",
+    fact: (display) => `The marks are ${display} apart.`,
+  }),
+];
+
 export const VARIANT_FIXTURES: readonly Fixture[] = [
   ...QUANTITY_VARIANTS,
   ...WHICH_SIDE_VARIANTS,
   ...MEMORY_VARIANTS,
+  ...SPATIAL_VARIANTS,
 ];

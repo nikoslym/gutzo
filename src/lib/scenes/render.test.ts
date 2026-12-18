@@ -105,6 +105,32 @@ describe("visual memory variants", () => {
   });
 });
 
+describe("spatial variants", () => {
+  it("computes the answer from the drawn geometry", () => {
+    const expected: Record<string, number> = {
+      "spatial-shelves": 1.8,
+      "spatial-map-pins": 5.4,
+      "spatial-high-rail": 6,
+      "spatial-perspective": 15,
+      "spatial-desk": 66,
+    };
+    for (const [id, value] of Object.entries(expected)) {
+      const fixture = getFixture(id)!;
+      assert.equal(fixture.answer.kind === "number" && fixture.answer.value, value, id);
+      const labels = [...renderScene(fixture.scene!).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+      assert.ok(labels.length > 0, id);
+      for (const label of labels) assert.equal(label!.includes(String(value)), false, `${id} leaks its answer`);
+    }
+  });
+
+  it("draws each orientation with its own frame", () => {
+    assert.match(renderScene(getFixture("spatial-shelves")!.scene!), /viewBox="0 0 360 260"/);
+    assert.match(renderScene(getFixture("spatial-map-pins")!.scene!), /2 km/);
+    assert.match(renderScene(getFixture("spatial-perspective")!.scene!), /<path d="M20 170/);
+    assert.match(renderScene(getFixture("spatial-desk")!.scene!), /30 cm/);
+  });
+});
+
 describe("scene svg", () => {
   it("draws quantity and which-side scenes without an answer attribute", () => {
     const quantity = getFixture("quantity-dots")!;

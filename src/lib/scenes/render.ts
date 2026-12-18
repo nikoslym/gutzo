@@ -52,12 +52,36 @@ export type SceneSpec =
   | { kind: "time"; durationMs: number; motion?: TimeMotion }
   | {
       kind: "spatial";
+      /** Marker positions along the measuring axis (y for vertical scenes). */
       leftX: number;
       rightX: number;
       railX1: number;
       railX2: number;
+      /** Reference length in the round's unit (metres, centimetres, kilometres…). */
       railMeters: number;
+      railLabel?: string;
+      /** Row of a horizontal rail; defaults to the post bases. */
+      railY?: number;
+      orientation?: "horizontal" | "vertical" | "diagonal";
+      /** Diagonal scenes: pin heights. */
+      leftY?: number;
+      rightY?: number;
+      /** Perspective scenes: the far edge is drawn at this fraction of the near edge. */
+      farScale?: number;
     };
+
+export type SpatialScene = Extract<SceneSpec, { kind: "spatial" }>;
+
+/** Real distance between the two markers in the rail's unit. */
+export function spatialDistance(scene: SpatialScene): number {
+  const railPx = Math.abs(scene.railX2 - scene.railX1);
+  let gapPx = Math.abs(scene.rightX - scene.leftX);
+  if (scene.orientation === "diagonal") {
+    gapPx = Math.hypot(scene.rightX - scene.leftX, (scene.rightY ?? 0) - (scene.leftY ?? 0));
+  }
+  if (scene.farScale) gapPx /= scene.farScale;
+  return (gapPx * scene.railMeters) / railPx;
+}
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -405,6 +429,77 @@ function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
   );
 }
 
+const RAIL = `stroke="#2f6f4e" stroke-width="8" stroke-linecap="round"`;
+const POST = `stroke="#1a1714" stroke-width="6" stroke-linecap="round"`;
+
+function railText(x: number, y: number, label: string, anchor = "middle"): string {
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="sans-serif" font-size="14" fill="#2f6f4e">${escapeXml(label)}</text>`;
+}
+
+function renderSpatialVariant(scene: SpatialScene): string {
+  const label = scene.railLabel ?? `${scene.railMeters} m`;
+  const railMid = (scene.railX1 + scene.railX2) / 2;
+
+  if (scene.orientation === "vertical") {
+    return svgDocument(
+      "0 0 360 260",
+      `<rect width="360" height="260" rx="20" fill="#fffaf3"/>` +
+        `<rect x="130" y="20" width="210" height="220" rx="10" fill="#f6efe3"/>` +
+        `<line x1="70" y1="${scene.railX1}" x2="70" y2="${scene.railX2}" ${RAIL}/>` +
+        railText(86, railMid + 5, label, "start") +
+        `<line x1="150" y1="${scene.leftX}" x2="320" y2="${scene.leftX}" ${POST}/>` +
+        `<line x1="150" y1="${scene.rightX}" x2="320" y2="${scene.rightX}" ${POST}/>`,
+    );
+  }
+
+  if (scene.orientation === "diagonal") {
+    const pin = (x: number, y: number) =>
+      `<circle cx="${x}" cy="${y}" r="8" fill="#1a1714"/><circle cx="${x}" cy="${y}" r="3" fill="#fffaf3"/>`;
+    let grid = "";
+    for (let x = 40; x < 360; x += 40) grid += `<line x1="${x}" y1="0" x2="${x}" y2="220" stroke="#e3ead8" stroke-width="1"/>`;
+    for (let y = 40; y < 220; y += 40) grid += `<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="#e3ead8" stroke-width="1"/>`;
+    return svgDocument(
+      "0 0 360 220",
+      `<rect width="360" height="220" rx="20" fill="#f3f6ea"/>` +
+        grid +
+        `<line x1="${scene.railX1}" y1="200" x2="${scene.railX2}" y2="200" ${RAIL}/>` +
+        railText(railMid, 188, label) +
+        pin(scene.leftX, scene.leftY ?? 80) +
+        pin(scene.rightX, scene.rightY ?? 80),
+    );
+  }
+
+  if (scene.farScale) {
+    const s = scene.farScale;
+    const nearY = 170;
+    const farY = 60;
+    const postHeight = 60 * s;
+    return svgDocument(
+      "0 0 360 200",
+      `<rect width="360" height="200" rx="20" fill="#fffaf3"/>` +
+        `<path d="M20 ${nearY}L340 ${nearY}L${180 + 160 * s} ${farY}L${180 - 160 * s} ${farY}Z" fill="#f3f6ea" stroke="#c9d6b8" stroke-width="2"/>` +
+        `<line x1="${scene.railX1}" y1="${nearY}" x2="${scene.railX2}" y2="${nearY}" ${RAIL}/>` +
+        railText(railMid, 192, label) +
+        `<line x1="${scene.leftX}" y1="${farY - postHeight}" x2="${scene.leftX}" y2="${farY}" stroke="#1a1714" stroke-width="${(6 * s).toFixed(1)}" stroke-linecap="round"/>` +
+        `<line x1="${scene.rightX}" y1="${farY - postHeight}" x2="${scene.rightX}" y2="${farY}" stroke="#1a1714" stroke-width="${(6 * s).toFixed(1)}" stroke-linecap="round"/>`,
+    );
+  }
+
+  const railY = scene.railY ?? 124;
+  const high = railY < 50;
+  const postTop = high ? 56 : 36;
+  const postBottom = high ? 140 : 124;
+  const text = high ? railText(scene.railX1, railY + 22, label, "start") : railText(railMid, railY - 12, label);
+  return svgDocument(
+    "0 0 360 160",
+    `<rect width="360" height="160" rx="20" fill="#fffaf3"/>` +
+      `<line x1="${scene.railX1}" y1="${railY}" x2="${scene.railX2}" y2="${railY}" ${RAIL}/>` +
+      text +
+      `<line x1="${scene.leftX}" y1="${postTop}" x2="${scene.leftX}" y2="${postBottom}" ${POST}/>` +
+      `<line x1="${scene.rightX}" y1="${postTop}" x2="${scene.rightX}" y2="${postBottom}" ${POST}/>`,
+  );
+}
+
 function memoryShape(shape: MemoryShape): string {
   const fill = `fill="${escapeXml(shape.color)}"`;
   if (shape.shape === "circle") return `<circle cx="${shape.x}" cy="${shape.y}" r="${shape.size}" ${fill}/>`;
@@ -458,6 +553,9 @@ export function renderScene(scene: SceneSpec, options: RenderOptions = {}): stri
     case "time":
       return renderTimeCrossing(scene.durationMs, scene.motion ?? "steady");
     case "spatial":
+      if (scene.orientation || scene.railY !== undefined || scene.railLabel || scene.farScale) {
+        return renderSpatialVariant(scene);
+      }
       return svgDocument(
         "0 0 360 160",
         `<rect width="360" height="160" rx="20" fill="#fffaf3"/>` +
