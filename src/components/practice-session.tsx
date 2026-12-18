@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PlayRound } from "@/components/play-round";
 import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
@@ -23,10 +23,16 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
   const [done, setDone] = useState(false);
   const [run, setRun] = useState(0);
 
-  if (deal === null && typeof window !== "undefined" && pool.length > 0) {
-    const picked = takeNextChallenge([], null, pool);
-    setDeal({ current: picked.challenge, deck: picked.deck });
-  }
+  // Deal after mount so the first paint matches the server ("Get ready…").
+  // Picking during render with `typeof window` caused a hydration mismatch.
+  useEffect(() => {
+    if (pool.length === 0) return;
+    setDeal((current) => {
+      if (current) return current;
+      const picked = takeNextChallenge([], null, pool);
+      return { current: picked.challenge, deck: picked.deck };
+    });
+  }, [pool]);
 
   if (done) {
     const total = sessionTotal(records.map((record) => record.score));
