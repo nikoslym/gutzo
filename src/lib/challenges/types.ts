@@ -120,6 +120,12 @@ export type ScoringConfig =
   | { method: "absolute_tolerance"; tolerance: number }
   | { method: "binary" }
   | {
+      /** Exact pocket = 100; an immediate neighbour in `order` = nearMiss (default 50). */
+      method: "adjacent_choice";
+      order: string[];
+      nearMiss?: number;
+    }
+  | {
       method: "ratio";
       floor?: number;
       tolerance?: number;

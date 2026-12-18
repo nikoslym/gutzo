@@ -5,6 +5,7 @@ import {
   dailyScore,
   officialScore,
   scoreAbsoluteTolerance,
+  scoreAdjacentChoice,
   scoreLogProportional,
   scoreRelative,
 } from "@/lib/scoring/score";
@@ -109,6 +110,20 @@ describe("official score", () => {
     assert.equal(officialScore(binary, correct, { kind: "choice", id: "blue" }).score, 100);
     assert.equal(officialScore(binary, correct, { kind: "choice", id: "red" }).score, 0);
     assert.equal(officialScore(binary, correct, { kind: "number", value: 1 }).score, 0);
+  });
+
+  it("scores neighbouring pockets as a half-credit near miss", () => {
+    const order = ["far-left", "left", "middle", "right", "far-right"];
+    assert.equal(scoreAdjacentChoice("far-left", "far-left", order), 100);
+    assert.equal(scoreAdjacentChoice("left", "far-left", order), 50);
+    assert.equal(scoreAdjacentChoice("far-left", "left", order), 50);
+    assert.equal(scoreAdjacentChoice("middle", "far-left", order), 0);
+    assert.equal(scoreAdjacentChoice(null, "far-left", order), 0);
+    const scoring = { method: "adjacent_choice" as const, order, nearMiss: 50 };
+    assert.equal(
+      officialScore(scoring, { kind: "choice", id: "right" }, { kind: "choice", id: "far-right" }).score,
+      50,
+    );
   });
 });
 

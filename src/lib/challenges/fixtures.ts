@@ -4,6 +4,7 @@ import {
   landingBin,
   PREDICT,
   predictInteraction,
+  predictScoring,
   sampleFrames,
   type PredictConfig,
 } from "@/lib/challenges/physics";
@@ -544,20 +545,20 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "predict-ball",
-    version: 2,
+    version: 3,
     type: "predict",
     title: "Predict the outcome",
     prompt: "The ball is heading for the peg. Where will it land?",
     timer: { exposureMs: 1_400, answerMs: 7_000 },
     interaction: predictInteraction(PREDICT),
     physics: PREDICT,
-    scoring: { method: "binary" },
+    scoring: predictScoring(PREDICT.bins),
     answer: {
       kind: "choice",
       id: landing.id,
       display: `The ${landing.label.toLowerCase()} pocket`,
     },
-    fact: "The peg kicks the ball off the straight arc and into the left pocket. Every player sees the same flight.",
+    fact: "The peg kicks the ball off the straight arc and into the left pocket. Center would have been a near miss.",
   },
   {
     id: "size-whale-car",

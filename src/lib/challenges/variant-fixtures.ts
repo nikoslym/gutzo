@@ -5,6 +5,7 @@ import {
   landingBin,
   PREDICT_BINS,
   predictInteraction,
+  predictScoring,
   withAutoPause,
   type PredictConfig,
 } from "@/lib/challenges/physics";
@@ -511,17 +512,18 @@ function predictFixture(options: {
   prompt: string;
   physics: PredictConfig;
   fact: string;
+  version?: number;
 }): Fixture {
   const bin = landingBin(options.physics);
   return {
     id: options.id,
-    version: 1,
+    version: options.version ?? 2,
     type: "predict",
     title: "Predict the outcome",
     prompt: options.prompt,
     timer: { exposureMs: Math.round(options.physics.pause * 1000) + 900, answerMs: 7_000 },
     interaction: predictInteraction(options.physics),
-    scoring: { method: "binary" },
+    scoring: predictScoring(options.physics.bins),
     answer: { kind: "choice", id: bin.id, display: `The ${bin.label.toLowerCase()} pocket` },
     fact: options.fact,
     physics: options.physics,
@@ -536,15 +538,15 @@ const PREDICT_VARIANTS: Fixture[] = [
       ...BOARD,
       x0: 28,
       y0: 36,
-      vx: 150,
-      vy: -60,
+      vx: 170,
+      vy: -80,
       pegs: [
-        { x: 130, y: 110, r: 14 },
-        { x: 230, y: 150, r: 14 },
+        { x: 140, y: 130, r: 14 },
+        { x: 200, y: 160, r: 14 },
       ],
       bins: PREDICT_BINS,
     }),
-    fact: "The first peg sends the ball right, and the second one knocks it all the way back to the left.",
+    fact: "The first peg alone would drop it in the center; the second kicks it into the right pocket.",
   }),
   predictFixture({
     id: "predict-wall",
@@ -563,17 +565,17 @@ const PREDICT_VARIANTS: Fixture[] = [
   }),
   predictFixture({
     id: "predict-five-pockets",
-    prompt: "The peg sits right on a pocket edge. Where will the ball land?",
+    prompt: "Five pockets wait below. Where will the ball land?",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
       y0: 40,
-      vx: 190,
-      vy: -60,
-      pegs: [{ x: 192, y: 110, r: 16 }],
+      vx: 120,
+      vy: -120,
+      pegs: [{ x: 140, y: 130, r: 16 }],
       bins: FIVE_BINS,
     }),
-    fact: "A peg on the edge between pockets can send the ball almost anywhere. This one bounced it back into the left pocket.",
+    fact: "The bounce looked like it might fall short, but it carried into the right pocket — not the far right.",
   }),
   predictFixture({
     id: "predict-lob",
@@ -582,12 +584,40 @@ const PREDICT_VARIANTS: Fixture[] = [
       ...BOARD,
       x0: 28,
       y0: 180,
-      vx: 150,
-      vy: -340,
-      pegs: [{ x: 230, y: 80, r: 16 }],
+      vx: 130,
+      vy: -300,
+      pegs: [{ x: 180, y: 80, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    fact: "The lob clipped the top of the peg and fell back to the left instead of carrying on to the right.",
+    fact: "The lob clipped the peg and dropped into the center instead of sailing to the right.",
+  }),
+  predictFixture({
+    id: "predict-peg-right",
+    prompt: "The ball is heading for the peg. Where will it land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 40,
+      vx: 120,
+      vy: -80,
+      pegs: [{ x: 100, y: 110, r: 16 }],
+      bins: PREDICT_BINS,
+    }),
+    fact: "A low peg early in the flight kicks the ball all the way into the right pocket.",
+  }),
+  predictFixture({
+    id: "predict-five-far",
+    prompt: "Five pockets wait below. Where will the ball land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 40,
+      vx: 120,
+      vy: -120,
+      pegs: [{ x: 160, y: 110, r: 16 }],
+      bins: FIVE_BINS,
+    }),
+    fact: "The ball bounced back hard into the far-left pocket. Left would have been close — but not exact.",
   }),
 ];
 

@@ -54,6 +54,24 @@ export function scoreBinary(guessId: string | null, correctId: string): number {
   return guessId === correctId ? 100 : 0;
 }
 
+/**
+ * Ordered pockets (left → far left, etc.): exact match scores 100,
+ * a neighbouring pocket scores `nearMiss` (default 50), anything else 0.
+ */
+export function scoreAdjacentChoice(
+  guessId: string | null,
+  correctId: string,
+  order: readonly string[],
+  nearMiss = 50,
+): number {
+  if (guessId === null || guessId.length === 0) return 0;
+  if (guessId === correctId) return 100;
+  const guessIndex = order.indexOf(guessId);
+  const correctIndex = order.indexOf(correctId);
+  if (guessIndex < 0 || correctIndex < 0) return 0;
+  return Math.abs(guessIndex - correctIndex) === 1 ? nearMiss : 0;
+}
+
 export type CorrectValue =
   | { kind: "number"; value: number }
   | { kind: "choice"; id: string }
@@ -74,10 +92,14 @@ export function officialScore(
 ): { score: number; delta?: number } {
   if (submission.kind === "unanswered") return { score: 0 };
 
-  if (scoring.method === "binary" || correct.kind === "choice") {
+  if (correct.kind === "choice") {
     const guessId = submission.kind === "choice" ? submission.id : null;
-    const correctId = correct.kind === "choice" ? correct.id : "";
-    return { score: scoreBinary(guessId, correctId) };
+    if (scoring.method === "adjacent_choice") {
+      return {
+        score: scoreAdjacentChoice(guessId, correct.id, scoring.order, scoring.nearMiss ?? 50),
+      };
+    }
+    return { score: scoreBinary(guessId, correct.id) };
   }
 
   const guess = guessNumber(submission);
@@ -101,10 +123,14 @@ export function officialScore(
     return { score: scoreLogProportional(guess, answer, scoring.L), delta };
   }
 
-  return {
-    score: scoreAbsoluteTolerance(guess, answer, scoring.tolerance),
-    delta,
-  };
+  if (scoring.method === "absolute_tolerance") {
+    return {
+      score: scoreAbsoluteTolerance(guess, answer, scoring.tolerance),
+      delta,
+    };
+  }
+
+  return { score: 0, delta };
 }
 
 export function dailyScore(scores: readonly [number, number, number]): number {

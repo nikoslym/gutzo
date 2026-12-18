@@ -76,6 +76,16 @@ export function buildReveal(fixture: Fixture, submission: PlayerAnswer): Reveal 
     reveal.deltaLabel = describeDelta(shown, unit);
   }
 
+  if (
+    fixture.scoring.method === "adjacent_choice" &&
+    submission.kind === "choice" &&
+    fixture.answer.kind === "choice" &&
+    score > 0 &&
+    score < 100
+  ) {
+    reveal.deltaLabel = "Next pocket over";
+  }
+
   if (fixture.answer.kind === "ratio") {
     reveal.comparison = {
       correctRatio: fixture.answer.targetLength / fixture.answer.referenceLength,

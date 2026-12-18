@@ -1,4 +1,4 @@
-import type { Keyframe, PredictBin, PublicInteraction } from "@/lib/challenges/types";
+import type { Keyframe, PredictBin, PublicInteraction, ScoringConfig } from "@/lib/challenges/types";
 
 export type Peg = { x: number; y: number; r: number };
 
@@ -175,6 +175,15 @@ export function firstContactTime(config: PredictConfig): number {
 export function withAutoPause(config: Omit<PredictConfig, "pause">): PredictConfig {
   const draft = { ...config, pause: 0 };
   return { ...draft, pause: Math.floor((firstContactTime(draft) - 0.14) * 100) / 100 };
+}
+
+/** Exact pocket 100; an adjacent pocket (left vs far-left, etc.) scores nearMiss. */
+export function predictScoring(bins: readonly PredictBin[], nearMiss = 50): ScoringConfig {
+  return {
+    method: "adjacent_choice",
+    order: bins.map((bin) => bin.id),
+    nearMiss,
+  };
 }
 
 /** Board layout for the client; frames are filled in by toPublic. */

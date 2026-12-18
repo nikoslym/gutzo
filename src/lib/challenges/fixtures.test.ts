@@ -102,19 +102,24 @@ describe("public challenges", () => {
 
   it("gives every predict variant a hidden, non-obvious landing", () => {
     const expected: Record<string, string> = {
-      "predict-two-pegs": "left",
+      "predict-two-pegs": "right",
       "predict-wall": "center",
-      "predict-five-pockets": "left",
-      "predict-lob": "left",
+      "predict-five-pockets": "right",
+      "predict-lob": "center",
+      "predict-peg-right": "right",
+      "predict-five-far": "far-left",
     };
+    const landings = new Set<string>();
     for (const [id, bin] of Object.entries(expected)) {
       const fixture = getFixture(id)!;
       const physics = fixture.physics!;
+      landings.add(bin);
       assert.ok(hasLanded(physics), id);
       assert.equal(landingBin(physics).id, bin, id);
       assert.equal(fixture.answer.kind === "choice" && fixture.answer.id, bin, id);
       assert.notEqual(naiveBin(physics).id, bin, `${id} should beat the naive guess`);
       assert.ok(physics.pause >= 0.3, id);
+      assert.equal(fixture.scoring.method, "adjacent_choice", id);
       const pub = toPublic(fixture);
       if (pub.interaction.kind !== "predict") throw new Error(id);
       for (const frame of pub.interaction.keyframes) {
@@ -128,9 +133,23 @@ describe("public challenges", () => {
       const last = reveal.outcomeKeyframes!.at(-1)!;
       assert.equal(binForX(last.x, physics).id, bin, id);
     }
+    assert.ok(landings.size >= 3, "predict variants should land in different pockets");
     const twoPegs = getFixture("predict-two-pegs")!.physics!;
-    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[0]!] }).id, "left");
-    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }).id, "left");
+    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[0]!] }).id, "right");
+    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }).id, "right");
+  });
+
+  it("awards adjacent-pocket near misses at 50 on predict rounds", () => {
+    const five = getFixture("predict-five-far")!;
+    assert.equal(buildReveal(five, { kind: "choice", id: "far-left" }).score, 100);
+    const near = buildReveal(five, { kind: "choice", id: "left" });
+    assert.equal(near.score, 50);
+    assert.equal(near.deltaLabel, "Next pocket over");
+    assert.equal(buildReveal(five, { kind: "choice", id: "right" }).score, 0);
+    const three = getFixture("predict-two-pegs")!;
+    assert.equal(buildReveal(three, { kind: "choice", id: "right" }).score, 100);
+    assert.equal(buildReveal(three, { kind: "choice", id: "center" }).score, 50);
+    assert.equal(buildReveal(three, { kind: "choice", id: "left" }).score, 0);
   });
 
   it("scores size variants, including the flipped bigger-than-reference round", () => {
