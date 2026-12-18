@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { challengeIdForType, getFixture, listPublicChallenges, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures";
+import {
+  challengeIdForType,
+  getFixture,
+  listPracticeFixtures,
+  listPublicChallenges,
+  SAMPLE_DAY_IDS,
+  toPublic,
+} from "@/lib/challenges/fixtures";
 import {
   gapToPeg,
   hasLanded,
@@ -182,6 +189,27 @@ describe("public challenges", () => {
       assert.ok(percent > fixture.interaction.minPercent && percent < fixture.interaction.maxPercent, id);
     }
   });
+
+  it("keeps size pairs close enough that the smaller shape stays readable", () => {
+    const seen = new Set<string>();
+    const fixtures = [
+      ...listPublicChallenges().map((challenge) => getFixture(challenge.id)!),
+      ...listPracticeFixtures(),
+    ];
+    for (const fixture of fixtures) {
+      if (fixture.type !== "size" || fixture.answer.kind !== "ratio") continue;
+      if (seen.has(fixture.id)) continue;
+      seen.add(fixture.id);
+      const a = fixture.answer.targetLength;
+      const b = fixture.answer.referenceLength;
+      const share = Math.min(a, b) / Math.max(a, b);
+      assert.ok(
+        share >= 0.055,
+        `${fixture.id} smaller item is only ${(share * 100).toFixed(1)}% of the larger — need ≥5.5%`,
+      );
+    }
+  });
+
 
   it("reveals the predict outcome only from the scored result", () => {
     const fixture = getFixture("predict-ball")!;
