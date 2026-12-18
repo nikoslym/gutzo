@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { challengeIdForType, getFixture, listPublicChallenges, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures";
-import { gapToPeg, landingTime, PREDICT, sampleFrames } from "@/lib/challenges/physics";
+import {
+  binForX,
+  gapToPeg,
+  hasLanded,
+  landingBin,
+  landingTime,
+  naiveBin,
+  PREDICT,
+  sampleFrames,
+} from "@/lib/challenges/physics";
 import { DAY_LINEUPS } from "@/lib/challenges/schedule";
 import { GAME_TYPES } from "@/lib/challenges/types";
 import { buildReveal } from "@/lib/challenges/reveal";
@@ -89,6 +98,39 @@ describe("public challenges", () => {
     const railPx = fixture.scene.railX2 - fixture.scene.railX1;
     const metres = ((fixture.scene.rightX - fixture.scene.leftX) * fixture.scene.railMeters) / railPx;
     assert.equal(metres, fixture.answer.value);
+  });
+
+  it("gives every predict variant a hidden, non-obvious landing", () => {
+    const expected: Record<string, string> = {
+      "predict-two-pegs": "left",
+      "predict-wall": "center",
+      "predict-five-pockets": "left",
+      "predict-lob": "left",
+    };
+    for (const [id, bin] of Object.entries(expected)) {
+      const fixture = getFixture(id)!;
+      const physics = fixture.physics!;
+      assert.ok(hasLanded(physics), id);
+      assert.equal(landingBin(physics).id, bin, id);
+      assert.equal(fixture.answer.kind === "choice" && fixture.answer.id, bin, id);
+      assert.notEqual(naiveBin(physics).id, bin, `${id} should beat the naive guess`);
+      assert.ok(physics.pause >= 0.3, id);
+      const pub = toPublic(fixture);
+      if (pub.interaction.kind !== "predict") throw new Error(id);
+      for (const frame of pub.interaction.keyframes) {
+        assert.ok(frame.t <= physics.pause + 1e-9, id);
+        assert.ok(gapToPeg(frame, physics) > 8, `${id} shows a peg hit`);
+      }
+      assert.equal(pub.interaction.choices.length, physics.bins.length);
+      assert.equal(keysIn(pub).includes("physics"), false);
+      const reveal = buildReveal(fixture, { kind: "choice", id: bin });
+      assert.equal(reveal.score, 100);
+      const last = reveal.outcomeKeyframes!.at(-1)!;
+      assert.equal(binForX(last.x, physics).id, bin, id);
+    }
+    const twoPegs = getFixture("predict-two-pegs")!.physics!;
+    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[0]!] }).id, "left");
+    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }).id, "left");
   });
 
   it("reveals the predict outcome only from the scored result", () => {

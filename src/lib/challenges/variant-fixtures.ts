@@ -1,6 +1,13 @@
 import "server-only";
 
 import type { Fixture } from "@/lib/challenges/fixtures";
+import {
+  landingBin,
+  PREDICT_BINS,
+  predictInteraction,
+  withAutoPause,
+  type PredictConfig,
+} from "@/lib/challenges/physics";
 import { spatialDistance, type MemoryShape, type SpatialScene } from "@/lib/scenes/render";
 
 type MemoryItem = Pick<MemoryShape, "shape" | "color" | "flash"> & { size?: number };
@@ -489,9 +496,105 @@ const SPATIAL_VARIANTS: Fixture[] = [
   }),
 ];
 
+const BOARD = { gravity: 420, ground: 200, radius: 10, step: 0.05, width: 320, height: 220 };
+
+const FIVE_BINS = [
+  { id: "far-left", label: "Far left", x1: 0, x2: 64 },
+  { id: "left", label: "Left", x1: 64, x2: 128 },
+  { id: "middle", label: "Middle", x1: 128, x2: 192 },
+  { id: "right", label: "Right", x1: 192, x2: 256 },
+  { id: "far-right", label: "Far right", x1: 256, x2: 320 },
+];
+
+function predictFixture(options: {
+  id: string;
+  prompt: string;
+  physics: PredictConfig;
+  fact: string;
+}): Fixture {
+  const bin = landingBin(options.physics);
+  return {
+    id: options.id,
+    version: 1,
+    type: "predict",
+    title: "Predict the outcome",
+    prompt: options.prompt,
+    timer: { exposureMs: Math.round(options.physics.pause * 1000) + 900, answerMs: 7_000 },
+    interaction: predictInteraction(options.physics),
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: bin.id, display: `The ${bin.label.toLowerCase()} pocket` },
+    fact: options.fact,
+    physics: options.physics,
+  };
+}
+
+const PREDICT_VARIANTS: Fixture[] = [
+  predictFixture({
+    id: "predict-two-pegs",
+    prompt: "Two pegs stand in the way. Where will the ball land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 36,
+      vx: 150,
+      vy: -60,
+      pegs: [
+        { x: 130, y: 110, r: 14 },
+        { x: 230, y: 150, r: 14 },
+      ],
+      bins: PREDICT_BINS,
+    }),
+    fact: "The first peg sends the ball right, and the second one knocks it all the way back to the left.",
+  }),
+  predictFixture({
+    id: "predict-wall",
+    prompt: "The box has walls. Where will the ball land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 40,
+      y0: 120,
+      vx: 340,
+      vy: -200,
+      walls: true,
+      pegs: [{ x: 80, y: 140, r: 14 }],
+      bins: PREDICT_BINS,
+    }),
+    fact: "The ball was heading right, but it bounced off the wall and dropped into the center. The peg never came into play.",
+  }),
+  predictFixture({
+    id: "predict-five-pockets",
+    prompt: "The peg sits right on a pocket edge. Where will the ball land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 40,
+      vx: 190,
+      vy: -60,
+      pegs: [{ x: 192, y: 110, r: 16 }],
+      bins: FIVE_BINS,
+    }),
+    fact: "A peg on the edge between pockets can send the ball almost anywhere. This one bounced it back into the left pocket.",
+  }),
+  predictFixture({
+    id: "predict-lob",
+    prompt: "A high lob is heading for the peg. Where will it land?",
+    physics: withAutoPause({
+      ...BOARD,
+      x0: 28,
+      y0: 180,
+      vx: 150,
+      vy: -340,
+      pegs: [{ x: 230, y: 80, r: 16 }],
+      bins: PREDICT_BINS,
+    }),
+    fact: "The lob clipped the top of the peg and fell back to the left instead of carrying on to the right.",
+  }),
+];
+
 export const VARIANT_FIXTURES: readonly Fixture[] = [
   ...QUANTITY_VARIANTS,
   ...WHICH_SIDE_VARIANTS,
   ...MEMORY_VARIANTS,
   ...SPATIAL_VARIANTS,
+  ...PREDICT_VARIANTS,
 ];

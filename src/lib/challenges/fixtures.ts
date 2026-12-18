@@ -1,6 +1,12 @@
 import "server-only";
 
-import { landingBin, PREDICT, PREDICT_BINS, sampleFrames } from "@/lib/challenges/physics";
+import {
+  landingBin,
+  PREDICT,
+  predictInteraction,
+  sampleFrames,
+  type PredictConfig,
+} from "@/lib/challenges/physics";
 import { DAY_LINEUPS } from "@/lib/challenges/schedule";
 import { VARIANT_FIXTURES } from "@/lib/challenges/variant-fixtures";
 import type {
@@ -32,20 +38,11 @@ export type Fixture = {
   answer: SecretAnswer;
   scene?: SceneSpec;
   sceneAlt?: string;
+  /** Predict rounds only: the server-side flight. */
+  physics?: PredictConfig;
 };
 
-const landing = landingBin();
-
-const predictInteraction: PublicInteraction = {
-  kind: "predict",
-  choices: PREDICT_BINS.map((bin) => ({ id: bin.id, label: bin.label })),
-  bins: PREDICT_BINS,
-  keyframes: [],
-  width: PREDICT.width,
-  height: PREDICT.height,
-  ground: PREDICT.ground,
-  peg: { x: PREDICT.pegX, y: PREDICT.pegY, r: PREDICT.pegR },
-};
+const landing = landingBin(PREDICT);
 
 function spatialMetres(
   leftX: number,
@@ -551,7 +548,8 @@ export const FIXTURES: readonly Fixture[] = [
     title: "Predict the outcome",
     prompt: "The ball is heading for the peg. Where will it land?",
     timer: { exposureMs: 1_400, answerMs: 7_000 },
-    interaction: predictInteraction,
+    interaction: predictInteraction(PREDICT),
+    physics: PREDICT,
     scoring: { method: "binary" },
     answer: {
       kind: "choice",
@@ -769,9 +767,10 @@ export function challengeIdForType(type: string): string | null {
 }
 
 export function toPublic(fixture: Fixture): PublicChallenge {
+  const physics = fixture.physics ?? PREDICT;
   const interaction =
     fixture.interaction.kind === "predict"
-      ? { ...fixture.interaction, keyframes: sampleFrames(0, PREDICT.pause) }
+      ? { ...fixture.interaction, keyframes: sampleFrames(0, physics.pause, physics) }
       : fixture.interaction;
 
   return {

@@ -67,7 +67,8 @@ export type PublicInteraction =
       width: number;
       height: number;
       ground: number;
-      peg: { x: number; y: number; r: number };
+      pegs: { x: number; y: number; r: number }[];
+      walls?: boolean;
     }
   | {
       kind: "size";

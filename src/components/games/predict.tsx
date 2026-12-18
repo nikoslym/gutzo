@@ -56,15 +56,24 @@ export function PredictGame({ challenge, phase, reveal, onCommit }: GameProps) {
           className="absolute right-0 left-0 border-t border-line"
           style={{ top: `${(interaction.ground / interaction.height) * 100}%` }}
         />
-        <div
-          className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-ink bg-moss"
-          style={{
-            left: `${(interaction.peg.x / interaction.width) * 100}%`,
-            top: `${(interaction.peg.y / interaction.height) * 100}%`,
-            width: `${((interaction.peg.r * 2) / interaction.width) * 100}%`,
-            height: `${((interaction.peg.r * 2) / interaction.height) * 100}%`,
-          }}
-        />
+        {interaction.walls ? (
+          <>
+            <div className="absolute inset-y-0 left-0 w-1.5 bg-ink" />
+            <div className="absolute inset-y-0 right-0 w-1.5 bg-ink" />
+          </>
+        ) : null}
+        {interaction.pegs.map((peg, index) => (
+          <div
+            key={index}
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-ink bg-moss"
+            style={{
+              left: `${(peg.x / interaction.width) * 100}%`,
+              top: `${(peg.y / interaction.height) * 100}%`,
+              width: `${((peg.r * 2) / interaction.width) * 100}%`,
+              height: `${((peg.r * 2) / interaction.height) * 100}%`,
+            }}
+          />
+        ))}
         {interaction.bins.map((bin) => (
           <div
             key={bin.id}

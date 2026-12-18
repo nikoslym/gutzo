@@ -1,21 +1,26 @@
-import type { Keyframe, PredictBin } from "@/lib/challenges/types";
+import type { Keyframe, PredictBin, PublicInteraction } from "@/lib/challenges/types";
 
-export const PREDICT = {
-  x0: 28,
-  y0: 36,
-  vx: 190,
-  vy: -10,
-  gravity: 420,
-  ground: 200,
-  radius: 10,
-  pegX: 180,
-  pegY: 130,
-  pegR: 16,
-  pause: 0.49,
-  step: 0.05,
-  width: 320,
-  height: 220,
-} as const;
+export type Peg = { x: number; y: number; r: number };
+
+/** Everything needed to replay one deterministic predict-the-outcome flight. */
+export type PredictConfig = {
+  x0: number;
+  y0: number;
+  vx: number;
+  vy: number;
+  gravity: number;
+  ground: number;
+  radius: number;
+  pegs: Peg[];
+  /** Side walls the ball bounces off. */
+  walls?: boolean;
+  /** Seconds of flight shown before the player answers. */
+  pause: number;
+  step: number;
+  width: number;
+  height: number;
+  bins: PredictBin[];
+};
 
 export const PREDICT_BINS: PredictBin[] = [
   { id: "left", label: "Left", x1: 0, x2: 120 },
@@ -23,7 +28,24 @@ export const PREDICT_BINS: PredictBin[] = [
   { id: "right", label: "Right", x1: 220, x2: 320 },
 ];
 
+export const PREDICT: PredictConfig = {
+  x0: 28,
+  y0: 36,
+  vx: 190,
+  vy: -10,
+  gravity: 420,
+  ground: 200,
+  radius: 10,
+  pegs: [{ x: 180, y: 130, r: 16 }],
+  pause: 0.49,
+  step: 0.05,
+  width: 320,
+  height: 220,
+  bins: PREDICT_BINS,
+};
+
 const STEP = 1 / 240;
+const WALL_RESTITUTION = 0.85;
 
 type Sim = {
   x: number;
@@ -39,82 +61,138 @@ function roundTo(value: number, places: number): number {
   return Math.round(value * factor) / factor;
 }
 
-function advance(sim: Sim, dt: number): void {
+function advance(sim: Sim, dt: number, config: PredictConfig): void {
   if (sim.landed) return;
-  sim.vy += PREDICT.gravity * dt;
+  sim.vy += config.gravity * dt;
   sim.x += sim.vx * dt;
   sim.y += sim.vy * dt;
   sim.t += dt;
 
-  const dx = sim.x - PREDICT.pegX;
-  const dy = sim.y - PREDICT.pegY;
-  const dist = Math.hypot(dx, dy);
-  const min = PREDICT.pegR + PREDICT.radius;
-  if (dist > 0 && dist < min) {
-    const nx = dx / dist;
-    const ny = dy / dist;
-    sim.x += nx * (min - dist);
-    sim.y += ny * (min - dist);
-    const intoPeg = sim.vx * nx + sim.vy * ny;
-    if (intoPeg < 0) {
-      sim.vx -= 2 * intoPeg * nx;
-      sim.vy -= 2 * intoPeg * ny;
+  for (const peg of config.pegs) {
+    const dx = sim.x - peg.x;
+    const dy = sim.y - peg.y;
+    const dist = Math.hypot(dx, dy);
+    const min = peg.r + config.radius;
+    if (dist > 0 && dist < min) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      sim.x += nx * (min - dist);
+      sim.y += ny * (min - dist);
+      const intoPeg = sim.vx * nx + sim.vy * ny;
+      if (intoPeg < 0) {
+        sim.vx -= 2 * intoPeg * nx;
+        sim.vy -= 2 * intoPeg * ny;
+      }
     }
   }
 
-  if (sim.y >= PREDICT.ground) {
-    sim.y = PREDICT.ground;
+  if (config.walls) {
+    if (sim.x < config.radius && sim.vx < 0) {
+      sim.x = config.radius;
+      sim.vx = -sim.vx * WALL_RESTITUTION;
+    } else if (sim.x > config.width - config.radius && sim.vx > 0) {
+      sim.x = config.width - config.radius;
+      sim.vx = -sim.vx * WALL_RESTITUTION;
+    }
+  }
+
+  if (sim.y >= config.ground) {
+    sim.y = config.ground;
     sim.landed = true;
   }
 }
 
-function simulate(until: number): Sim {
+function simulate(until: number, config: PredictConfig): Sim {
   const sim: Sim = {
-    x: PREDICT.x0,
-    y: PREDICT.y0,
-    vx: PREDICT.vx,
-    vy: PREDICT.vy,
+    x: config.x0,
+    y: config.y0,
+    vx: config.vx,
+    vy: config.vy,
     t: 0,
     landed: false,
   };
   while (sim.t < until - 1e-9 && !sim.landed) {
-    advance(sim, Math.min(STEP, until - sim.t));
+    advance(sim, Math.min(STEP, until - sim.t), config);
   }
   return sim;
 }
 
-export function ballAt(t: number): Keyframe {
-  const sim = simulate(Math.max(0, t));
+export function ballAt(t: number, config: PredictConfig = PREDICT): Keyframe {
+  const sim = simulate(Math.max(0, t), config);
   return { t: roundTo(sim.t, 3), x: roundTo(sim.x, 2), y: roundTo(sim.y, 2) };
 }
 
-export function landingTime(): number {
-  const sim = simulate(8);
-  return sim.t;
+export function landingTime(config: PredictConfig = PREDICT): number {
+  return simulate(8, config).t;
 }
 
-export function sampleFrames(start: number, end: number): Keyframe[] {
-  const count = Math.max(1, Math.round((end - start) / PREDICT.step));
+export function hasLanded(config: PredictConfig = PREDICT): boolean {
+  return simulate(8, config).landed;
+}
+
+export function sampleFrames(start: number, end: number, config: PredictConfig = PREDICT): Keyframe[] {
+  const count = Math.max(1, Math.round((end - start) / config.step));
   const frames: Keyframe[] = [];
   for (let index = 0; index <= count; index += 1) {
     const t = start + ((end - start) * index) / count;
-    frames.push(ballAt(Math.min(t, end)));
+    frames.push(ballAt(Math.min(t, end), config));
   }
   return frames;
 }
 
-export function binForX(x: number): PredictBin {
-  const found = PREDICT_BINS.find((bin, index) => {
-    const last = index === PREDICT_BINS.length - 1;
+export function binForX(x: number, config: PredictConfig = PREDICT): PredictBin {
+  const bins = config.bins;
+  const found = bins.find((bin, index) => {
+    const last = index === bins.length - 1;
     return x >= bin.x1 && (last ? x <= bin.x2 : x < bin.x2);
   });
-  return found ?? PREDICT_BINS[PREDICT_BINS.length - 1];
+  return found ?? (x < bins[0]!.x1 ? bins[0]! : bins[bins.length - 1]!);
 }
 
-export function landingBin(): PredictBin {
-  return binForX(ballAt(landingTime()).x);
+export function landingBin(config: PredictConfig = PREDICT): PredictBin {
+  return binForX(ballAt(landingTime(config), config).x, config);
 }
 
-export function gapToPeg(frame: Keyframe): number {
-  return Math.hypot(frame.x - PREDICT.pegX, frame.y - PREDICT.pegY) - (PREDICT.pegR + PREDICT.radius);
+/** Closest the ball gets to any peg surface at this frame. */
+export function gapToPeg(frame: Keyframe, config: PredictConfig = PREDICT): number {
+  return Math.min(
+    ...config.pegs.map((peg) => Math.hypot(frame.x - peg.x, frame.y - peg.y) - (peg.r + config.radius)),
+  );
+}
+
+/** First moment the ball touches a peg, a wall, or the ground. */
+export function firstContactTime(config: PredictConfig): number {
+  for (let t = 0; t < 8; t += 0.005) {
+    const frame = ballAt(t, config);
+    if (gapToPeg(frame, config) < 1) return t;
+    if (config.walls && (frame.x < config.radius + 1 || frame.x > config.width - config.radius - 1)) return t;
+    if (frame.y >= config.ground) return t;
+  }
+  return 8;
+}
+
+/** Stop the shown flight a beat before the first contact so the outcome stays hidden. */
+export function withAutoPause(config: Omit<PredictConfig, "pause">): PredictConfig {
+  const draft = { ...config, pause: 0 };
+  return { ...draft, pause: Math.floor((firstContactTime(draft) - 0.14) * 100) / 100 };
+}
+
+/** Board layout for the client; frames are filled in by toPublic. */
+export function predictInteraction(config: PredictConfig): PublicInteraction {
+  return {
+    kind: "predict",
+    choices: config.bins.map((bin) => ({ id: bin.id, label: bin.label })),
+    bins: config.bins,
+    keyframes: [],
+    width: config.width,
+    height: config.height,
+    ground: config.ground,
+    pegs: config.pegs,
+    walls: config.walls,
+  };
+}
+
+/** Where the ball would land if pegs and walls didn't exist — the naive guess. */
+export function naiveBin(config: PredictConfig = PREDICT): PredictBin {
+  return landingBin({ ...config, pegs: [], walls: false });
 }

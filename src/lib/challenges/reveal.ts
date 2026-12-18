@@ -83,7 +83,8 @@ export function buildReveal(fixture: Fixture, submission: PlayerAnswer): Reveal 
   }
 
   if (fixture.type === "predict") {
-    reveal.outcomeKeyframes = sampleFrames(PREDICT.pause, landingTime());
+    const physics = fixture.physics ?? PREDICT;
+    reveal.outcomeKeyframes = sampleFrames(physics.pause, landingTime(physics), physics);
   }
 
   return reveal;
