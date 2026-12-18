@@ -147,7 +147,8 @@ export function PlayRound({
   }
 
   const seconds = Math.max(0, Math.ceil(remaining / 1000));
-  const showTimer = phase === "exposure" || phase === "answer";
+  const hideClock = challenge.type === "time" && phase === "exposure";
+  const showTimer = (phase === "exposure" || phase === "answer") && !hideClock;
   const windowMs =
     phase === "exposure" ? (challenge.timer.exposureMs ?? remaining) : challenge.timer.answerMs;
   const timerWidth = windowMs > 0 ? Math.max(0, Math.min(100, (remaining / windowMs) * 100)) : 0;
