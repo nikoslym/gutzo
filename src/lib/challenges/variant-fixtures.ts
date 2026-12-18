@@ -1,6 +1,47 @@
 import "server-only";
 
 import type { Fixture } from "@/lib/challenges/fixtures";
+import type { MemoryShape } from "@/lib/scenes/render";
+
+type MemoryItem = Pick<MemoryShape, "shape" | "color" | "flash"> & { size?: number };
+
+/** Deterministic jittered 6×3 grid; item order is shuffled so colours don't line up. */
+function memoryLayout(items: MemoryItem[], seed: number): MemoryShape[] {
+  let state = seed;
+  const next = () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
+  };
+  const order = items.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const cols = 6;
+  const rows = Math.ceil(items.length / cols);
+  return order.map((itemIndex, slot) => {
+    const item = items[itemIndex]!;
+    const col = slot % cols;
+    const row = Math.floor(slot / cols);
+    return {
+      shape: item.shape,
+      color: item.color,
+      flash: item.flash,
+      size: item.size ?? 11 + Math.round(next() * 3),
+      x: Math.round(34 + col * 58 + (next() - 0.5) * 14),
+      y: Math.round(220 / (rows * 2) + row * (220 / rows) + (next() - 0.5) * 14),
+    };
+  });
+}
+
+function repeat(count: number, item: MemoryItem): MemoryItem[] {
+  return Array.from({ length: count }, () => ({ ...item }));
+}
+
+const BLUE = "#2f6fed";
+const RED = "#ef5d3a";
+const YELLOW = "#e6b325";
+const GREEN = "#2f6f4e";
 
 const QUANTITY_SCORING = { method: "log_proportional", L: 1.1 } as const;
 
@@ -172,4 +213,162 @@ const WHICH_SIDE_VARIANTS: Fixture[] = [
   },
 ];
 
-export const VARIANT_FIXTURES: readonly Fixture[] = [...QUANTITY_VARIANTS, ...WHICH_SIDE_VARIANTS];
+const COLOR_CHOICES = [
+  { id: "blue", label: "Blue" },
+  { id: "red", label: "Red" },
+  { id: "yellow", label: "Yellow" },
+  { id: "green", label: "Green" },
+];
+
+const NAVY = "#1f3a8a";
+const SKY = "#4f8ff0";
+const FOREST = "#1f5c3a";
+const LEAF = "#5fae4f";
+
+const MEMORY_VARIANTS: Fixture[] = [
+  {
+    id: "visual-memory-shapes",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which shape appeared most often?",
+    timer: { exposureMs: 3_400, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "circle", label: "Circles" },
+        { id: "square", label: "Squares" },
+        { id: "triangle", label: "Triangles" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "triangle", display: "Triangles" },
+    fact: "There were six triangles, five circles, and four squares. Colours were spread evenly to throw you off.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(2, { shape: "triangle", color: BLUE }),
+          ...repeat(2, { shape: "triangle", color: GREEN }),
+          { shape: "triangle", color: RED },
+          { shape: "triangle", color: YELLOW },
+          ...repeat(2, { shape: "circle", color: RED }),
+          { shape: "circle", color: BLUE },
+          { shape: "circle", color: YELLOW },
+          { shape: "circle", color: GREEN },
+          ...repeat(2, { shape: "square", color: YELLOW }),
+          { shape: "square", color: RED },
+          { shape: "square", color: BLUE },
+        ],
+        211,
+      ),
+    },
+    sceneAlt: "Circles, squares, and triangles in four colors",
+  },
+  {
+    id: "visual-memory-circles-squares",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Were there more circles or more squares?",
+    timer: { exposureMs: 3_000, answerMs: 7_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "circle", label: "More circles" },
+        { id: "square", label: "More squares" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "square", display: "More squares" },
+    fact: "There were nine small squares and eight big circles. Big shapes grab more attention than their numbers deserve.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: BLUE, size: 16 }),
+          ...repeat(3, { shape: "circle", color: RED, size: 16 }),
+          ...repeat(2, { shape: "circle", color: GREEN, size: 15 }),
+          ...repeat(3, { shape: "square", color: BLUE, size: 9 }),
+          ...repeat(3, { shape: "square", color: RED, size: 9 }),
+          ...repeat(3, { shape: "square", color: YELLOW, size: 9 }),
+        ],
+        223,
+      ),
+    },
+    sceneAlt: "Big circles and small squares",
+  },
+  {
+    id: "visual-memory-flash",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Across both flashes, which color appeared most often?",
+    timer: { exposureMs: 3_600, answerMs: 8_000 },
+    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "blue", display: "Blue" },
+    fact: "Red led the first flash, but blue took over in the second: six blue overall against five red, three green, and two yellow.",
+    scene: {
+      kind: "memory",
+      flashMs: 3_400,
+      shapes: memoryLayout(
+        [
+          ...repeat(4, { shape: "circle", color: RED, flash: 1 }),
+          ...repeat(2, { shape: "square", color: BLUE, flash: 1 }),
+          { shape: "circle", color: GREEN, flash: 1 },
+          { shape: "square", color: YELLOW, flash: 1 },
+          ...repeat(4, { shape: "square", color: BLUE, flash: 2 }),
+          { shape: "circle", color: RED, flash: 2 },
+          ...repeat(2, { shape: "circle", color: GREEN, flash: 2 }),
+          { shape: "square", color: YELLOW, flash: 2 },
+        ],
+        227,
+      ),
+    },
+    sceneAlt: "Colored shapes shown in two quick flashes",
+  },
+  {
+    id: "visual-memory-shades",
+    version: 1,
+    type: "visual_memory",
+    title: "Visual memory",
+    prompt: "Which shade appeared most often?",
+    timer: { exposureMs: 3_600, answerMs: 8_000 },
+    interaction: {
+      kind: "choice",
+      choices: [
+        { id: "navy", label: "Navy" },
+        { id: "sky", label: "Sky blue" },
+        { id: "forest", label: "Forest green" },
+        { id: "leaf", label: "Leaf green" },
+      ],
+    },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "forest", display: "Forest green" },
+    fact: "Forest green appeared six times, leaf green five, navy four, and sky blue three.",
+    scene: {
+      kind: "memory",
+      shapes: memoryLayout(
+        [
+          ...repeat(3, { shape: "circle", color: FOREST }),
+          ...repeat(3, { shape: "square", color: FOREST }),
+          ...repeat(3, { shape: "circle", color: LEAF }),
+          ...repeat(2, { shape: "square", color: LEAF }),
+          ...repeat(2, { shape: "circle", color: NAVY }),
+          ...repeat(2, { shape: "square", color: NAVY }),
+          ...repeat(2, { shape: "circle", color: SKY }),
+          { shape: "square", color: SKY },
+        ],
+        229,
+      ),
+    },
+    sceneAlt: "Shapes in two shades of blue and two shades of green",
+  },
+];
+
+export const VARIANT_FIXTURES: readonly Fixture[] = [
+  ...QUANTITY_VARIANTS,
+  ...WHICH_SIDE_VARIANTS,
+  ...MEMORY_VARIANTS,
+];

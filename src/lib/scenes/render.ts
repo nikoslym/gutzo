@@ -1,9 +1,16 @@
 export type MemoryShape = {
-  shape: "circle" | "square";
+  shape: "circle" | "square" | "triangle";
   color: string;
   x: number;
   y: number;
   size: number;
+  /** In a flash scene, which of the two quick looks shows this shape. */
+  flash?: 1 | 2;
+};
+
+export type RenderOptions = {
+  /** Draw the final state with no animation (used on the reveal screen). */
+  still?: boolean;
 };
 
 /** How the time-crossing dot travels — not only duration. */
@@ -36,7 +43,12 @@ export type SceneSpec =
       /** Every section uses the same mixed palette instead of one colour per side. */
       mixedColors?: boolean;
     }
-  | { kind: "memory"; shapes: MemoryShape[] }
+  | {
+      kind: "memory";
+      shapes: MemoryShape[];
+      /** Two quick looks split across this many milliseconds, with a blank gap between. */
+      flashMs?: number;
+    }
   | { kind: "time"; durationMs: number; motion?: TimeMotion }
   | {
       kind: "spatial";
@@ -393,7 +405,29 @@ function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
   );
 }
 
-export function renderScene(scene: SceneSpec): string {
+function memoryShape(shape: MemoryShape): string {
+  const fill = `fill="${escapeXml(shape.color)}"`;
+  if (shape.shape === "circle") return `<circle cx="${shape.x}" cy="${shape.y}" r="${shape.size}" ${fill}/>`;
+  if (shape.shape === "square") {
+    return `<rect x="${shape.x - shape.size}" y="${shape.y - shape.size}" width="${shape.size * 2}" height="${shape.size * 2}" rx="4" ${fill}/>`;
+  }
+  const h = shape.size * 2.1;
+  return `<path d="M${shape.x} ${(shape.y - h / 2).toFixed(1)}L${(shape.x + h / 2).toFixed(1)} ${(shape.y + h / 2).toFixed(1)}L${(shape.x - h / 2).toFixed(1)} ${(shape.y + h / 2).toFixed(1)}Z" ${fill}/>`;
+}
+
+function memoryBody(scene: Extract<SceneSpec, { kind: "memory" }>, options: RenderOptions): string {
+  if (!scene.flashMs || options.still) return scene.shapes.map(memoryShape).join("");
+  const dur = `${scene.flashMs / 1000}s`;
+  const first = scene.shapes.filter((shape) => shape.flash !== 2).map(memoryShape).join("");
+  const second = scene.shapes.filter((shape) => shape.flash === 2).map(memoryShape).join("");
+  // First look, blank gap, second look; both halves end hidden so nothing lingers into the answer.
+  return (
+    `<g opacity="1"><animate attributeName="opacity" dur="${dur}" fill="freeze" calcMode="discrete" values="1;0" keyTimes="0;0.4"/>${first}</g>` +
+    `<g opacity="0"><animate attributeName="opacity" dur="${dur}" fill="freeze" calcMode="discrete" values="0;1;0" keyTimes="0;0.58;0.98"/>${second}</g>`
+  );
+}
+
+export function renderScene(scene: SceneSpec, options: RenderOptions = {}): string {
   switch (scene.kind) {
     case "dots":
       return svgDocument(
@@ -420,17 +454,7 @@ export function renderScene(scene: SceneSpec): string {
           `</g>`,
       );
     case "memory":
-      return svgDocument(
-        "0 0 360 220",
-        `<rect width="360" height="220" rx="20" fill="#fffaf3"/>` +
-          scene.shapes
-            .map((shape) =>
-              shape.shape === "circle"
-                ? `<circle cx="${shape.x}" cy="${shape.y}" r="${shape.size}" fill="${escapeXml(shape.color)}"/>`
-                : `<rect x="${shape.x - shape.size}" y="${shape.y - shape.size}" width="${shape.size * 2}" height="${shape.size * 2}" rx="4" fill="${escapeXml(shape.color)}"/>`,
-            )
-            .join(""),
-      );
+      return svgDocument("0 0 360 220", `<rect width="360" height="220" rx="20" fill="#fffaf3"/>` + memoryBody(scene, options));
     case "time":
       return renderTimeCrossing(scene.durationMs, scene.motion ?? "steady");
     case "spatial":

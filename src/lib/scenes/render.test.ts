@@ -66,6 +66,45 @@ describe("which-side variants", () => {
   });
 });
 
+describe("visual memory variants", () => {
+  function tally(id: string, key: "shape" | "color"): Map<string, number> {
+    const scene = getFixture(id)!.scene!;
+    const counts = new Map<string, number>();
+    if (scene.kind !== "memory") return counts;
+    for (const shape of scene.shapes) counts.set(shape[key], (counts.get(shape[key]) ?? 0) + 1);
+    return counts;
+  }
+
+  it("has a single clear winner for each question", () => {
+    const shapes = tally("visual-memory-shapes", "shape");
+    assert.deepEqual([shapes.get("triangle"), shapes.get("circle"), shapes.get("square")], [6, 5, 4]);
+    const pairs = tally("visual-memory-circles-squares", "shape");
+    assert.ok((pairs.get("square") ?? 0) > (pairs.get("circle") ?? 0));
+    const flash = tally("visual-memory-flash", "color");
+    assert.equal(Math.max(...flash.values()), flash.get("#2f6fed"));
+    const shades = tally("visual-memory-shades", "color");
+    assert.equal(Math.max(...shades.values()), shades.get("#1f5c3a"));
+  });
+
+  it("draws triangles and keeps shapes inside the frame", () => {
+    const scene = getFixture("visual-memory-shapes")!.scene!;
+    assert.match(renderScene(scene), /<path d="M/);
+    if (scene.kind !== "memory") return;
+    for (const shape of scene.shapes) {
+      assert.ok(shape.x > 10 && shape.x < 350 && shape.y > 10 && shape.y < 210);
+    }
+  });
+
+  it("flashes two halves and renders a still frame for the reveal", () => {
+    const scene = getFixture("visual-memory-flash")!.scene!;
+    const animated = renderScene(scene);
+    assert.equal(animated.match(/<animate /g)?.length, 2);
+    const still = renderScene(scene, { still: true });
+    assert.equal(still.includes("<animate"), false);
+    assert.equal(itemCount(still), 16);
+  });
+});
+
 describe("scene svg", () => {
   it("draws quantity and which-side scenes without an answer attribute", () => {
     const quantity = getFixture("quantity-dots")!;
