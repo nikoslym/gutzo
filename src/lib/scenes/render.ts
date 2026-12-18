@@ -42,6 +42,41 @@ function svgDocument(viewBox: string, body: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="100%" height="100%">${body}</svg>`;
 }
 
+const QUANTITY_DOT_COLORS = [
+  "#ef5d3a",
+  "#2f6fed",
+  "#2f6f4e",
+  "#1a1714",
+  "#c45c26",
+  "#5b4a3a",
+  "#d4a017",
+  "#1f9e8a",
+];
+
+function quantityDotDefs(): string {
+  return (
+    `<defs>` +
+    `<pattern id="dot-stripe" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(35)">` +
+    `<rect width="6" height="6" fill="#fffaf3"/>` +
+    `<rect width="2.5" height="6" fill="#1a1714"/>` +
+    `</pattern>` +
+    `<pattern id="dot-hatch" patternUnits="userSpaceOnUse" width="7" height="7">` +
+    `<rect width="7" height="7" fill="#fff1ec"/>` +
+    `<path d="M0 7L7 0M-1.5 1.5L1.5 -1.5M5.5 8.5L8.5 5.5" stroke="#2f6f4e" stroke-width="1.4"/>` +
+    `</pattern>` +
+    `<pattern id="dot-speckle" patternUnits="userSpaceOnUse" width="8" height="8">` +
+    `<rect width="8" height="8" fill="#eef3ff"/>` +
+    `<circle cx="2" cy="2.5" r="1.2" fill="#2f6fed"/>` +
+    `<circle cx="6" cy="5.5" r="1.1" fill="#ef5d3a"/>` +
+    `</pattern>` +
+    `<pattern id="dot-ring" patternUnits="userSpaceOnUse" width="10" height="10">` +
+    `<rect width="10" height="10" fill="#fffaf3"/>` +
+    `<circle cx="5" cy="5" r="3.4" fill="none" stroke="#c45c26" stroke-width="2"/>` +
+    `</pattern>` +
+    `</defs>`
+  );
+}
+
 function dots(
   count: number,
   seed: number,
@@ -61,12 +96,38 @@ function dots(
   return markup;
 }
 
+/** Varied fills and sizes so quantity scenes are both clearer and harder to tally. */
+function variedDots(count: number, seed: number, x: number, y: number, width: number, height: number): string {
+  const random = mulberry32(seed);
+  const textures = ["url(#dot-stripe)", "url(#dot-hatch)", "url(#dot-speckle)", "url(#dot-ring)"];
+  let markup = "";
+  for (let index = 0; index < count; index += 1) {
+    const cx = (x + 14 + random() * (width - 28)).toFixed(1);
+    const cy = (y + 14 + random() * (height - 28)).toFixed(1);
+    const radius = (5.5 + random() * 4.5).toFixed(1);
+    const roll = random();
+    if (roll < 0.42) {
+      const color = QUANTITY_DOT_COLORS[Math.floor(random() * QUANTITY_DOT_COLORS.length)]!;
+      markup += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}"/>`;
+    } else if (roll < 0.78) {
+      const texture = textures[Math.floor(random() * textures.length)]!;
+      markup += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${texture}" stroke="#1a1714" stroke-width="0.8"/>`;
+    } else {
+      const color = QUANTITY_DOT_COLORS[Math.floor(random() * QUANTITY_DOT_COLORS.length)]!;
+      markup += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="#fffaf3" stroke="${color}" stroke-width="2.2"/>`;
+    }
+  }
+  return markup;
+}
+
 export function renderScene(scene: SceneSpec): string {
   switch (scene.kind) {
     case "dots":
       return svgDocument(
         "0 0 360 220",
-        `<rect width="360" height="220" rx="20" fill="#fffaf3"/>${dots(scene.count, scene.seed, 0, 0, 360, 220)}`,
+        quantityDotDefs() +
+          `<rect width="360" height="220" rx="20" fill="#fffaf3"/>` +
+          variedDots(scene.count, scene.seed, 0, 0, 360, 220),
       );
     case "sides":
       return svgDocument(

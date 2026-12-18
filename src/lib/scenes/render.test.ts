@@ -15,7 +15,11 @@ describe("scene svg", () => {
       assert.equal(svg.includes("data-answer"), false);
       assert.equal(svg.includes("answer"), false);
     }
-    assert.equal(quantitySvg.match(/<circle /g)?.length, 28);
+    const quantityWithoutDefs = quantitySvg.replace(/<defs>[\s\S]*?<\/defs>/, "");
+    assert.equal(quantityWithoutDefs.match(/<circle /g)?.length, 28);
+    assert.match(quantitySvg, /id="dot-stripe"/);
+    assert.match(quantitySvg, /url\(#dot-/);
+    assert.match(quantitySvg, /#ef5d3a|#2f6fed|#2f6f4e/);
     assert.equal(sidesSvg.match(/<circle /g)?.length, 32);
     assert.match(sidesSvg, /#ef5d3a/);
     assert.match(sidesSvg, /#2f6fed/);
