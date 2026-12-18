@@ -65,7 +65,7 @@ function Pitch() {
 
 function Giraffe() {
   return (
-    <svg viewBox="0 0 80 240" className={TALL} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+    <svg viewBox="0 6 80 174" className={TALL} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
       <path fill="#e6b325" d="M44 6h12l2 14-6 4v96h18l4 60h-8l-4-40h-6l-2 40h-8l-2-40H30l-4 40h-8l2-50c-4-8-4-16 2-20h22V24l-4-4Z" />
       <circle cx="50" cy="12" r="2" fill="#1a1714" />
       <circle cx="40" cy="140" r="5" fill="#a06a1c" />
@@ -137,9 +137,11 @@ function ScaleRow({ ratio, label, icon }: { ratio: number; label: string; icon: 
 function ScaleColumn({ ratio, label, icon }: { ratio: number; label: string; icon: SizeIcon }) {
   const Icon = ICONS[icon];
   return (
-    <figure className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-      <div className="flex w-full justify-center" style={{ height: `calc(${ratio * 100}% - 1.25rem)` }}>
-        <Icon />
+    <figure className="flex h-full min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-h-0 flex-1 items-end justify-center">
+        <div className="flex w-full justify-center" style={{ height: `${ratio * 100}%` }}>
+          <Icon />
+        </div>
       </div>
       <figcaption className="w-full truncate text-center text-xs text-ink/60">{label}</figcaption>
     </figure>

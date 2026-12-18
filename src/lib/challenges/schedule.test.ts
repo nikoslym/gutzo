@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getFixture } from "@/lib/challenges/fixtures";
+import { getFixture, listFixtures } from "@/lib/challenges/fixtures";
 import {
   athensDateKey,
   challengeIdsForDate,
@@ -58,6 +58,19 @@ describe("ten-day schedule", () => {
     assert.deepEqual(challengeIdsForDayNumber(10), [...DAY_LINEUPS[9]]);
     assert.equal(challengeIdsForDayNumber(0), null);
     assert.equal(challengeIdsForDayNumber(11), null);
+  });
+
+  it("files every bank quiz under exactly one of daily or practice-only", () => {
+    const daily = new Set<string>(DAY_LINEUPS.flat());
+    const practice = new Set<string>(PRACTICE_ONLY_IDS);
+    assert.equal(practice.size, PRACTICE_ONLY_IDS.length, "duplicate practice id");
+    for (const id of practice) {
+      assert.ok(getFixture(id), `missing ${id}`);
+      assert.equal(daily.has(id), false, `${id} would spoil a daily`);
+    }
+    for (const fixture of listFixtures()) {
+      assert.ok(daily.has(fixture.id) || practice.has(fixture.id), `${fixture.id} is in no pool`);
+    }
   });
 
   it("keeps today's daily out of practice and includes practice-only quizzes", () => {
