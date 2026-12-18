@@ -35,6 +35,37 @@ describe("quantity variants", () => {
   });
 });
 
+describe("which-side variants", () => {
+  it("draws every section's dots and the dividers", () => {
+    for (const id of ["which-side-big-dots", "which-side-packed", "which-side-mixed", "which-side-three", "which-side-three-bias"]) {
+      const scene = getFixture(id)!.scene!;
+      assert.equal(scene.kind, "sides");
+      if (scene.kind !== "sides") continue;
+      const svg = renderScene(scene);
+      const total = scene.left + scene.right + (scene.middle ?? 0);
+      assert.equal(svg.match(/<circle /g)?.length, total, id);
+      assert.equal(svg.match(/<line /g)?.length, scene.middle === undefined ? 1 : 2, id);
+    }
+  });
+
+  it("gives the sparser section bigger dots under sizeBias", () => {
+    const svg = renderScene({ kind: "sides", seed: 1, left: 10, right: 20, sizeBias: true });
+    assert.match(svg, /r="11\.0"/);
+    assert.match(svg, /r="5\.5"/);
+  });
+
+  it("marks the answer as the section with the most dots", () => {
+    for (const id of ["which-side-big-dots", "which-side-packed", "which-side-mixed", "which-side-three", "which-side-three-bias"]) {
+      const fixture = getFixture(id)!;
+      if (fixture.scene?.kind !== "sides" || fixture.answer.kind !== "choice") continue;
+      const counts: Record<string, number> = { left: fixture.scene.left, right: fixture.scene.right };
+      if (fixture.scene.middle !== undefined) counts.middle = fixture.scene.middle;
+      const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]![0];
+      assert.equal(fixture.answer.id, best, id);
+    }
+  });
+});
+
 describe("scene svg", () => {
   it("draws quantity and which-side scenes without an answer attribute", () => {
     const quantity = getFixture("quantity-dots")!;

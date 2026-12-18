@@ -82,4 +82,94 @@ const QUANTITY_VARIANTS: Fixture[] = [
   },
 ];
 
-export const VARIANT_FIXTURES: readonly Fixture[] = [...QUANTITY_VARIANTS];
+const TWO_SIDES = {
+  kind: "choice",
+  choices: [
+    { id: "left", label: "Left" },
+    { id: "right", label: "Right" },
+  ],
+} as const;
+
+const THREE_SECTIONS = {
+  kind: "choice",
+  choices: [
+    { id: "left", label: "Left" },
+    { id: "middle", label: "Middle" },
+    { id: "right", label: "Right" },
+  ],
+} as const;
+
+const WHICH_SIDE_VARIANTS: Fixture[] = [
+  {
+    id: "which-side-big-dots",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 7_000 },
+    interaction: { ...TWO_SIDES, choices: [...TWO_SIDES.choices] },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "right", display: "Right" },
+    fact: "The right side had 19 small dots; the left had 14 big ones. Bigger dots fill more space, so they feel like more.",
+    scene: { kind: "sides", seed: 81, left: 14, right: 19, sizeBias: true },
+    sceneAlt: "Big dots on the left, smaller dots on the right",
+  },
+  {
+    id: "which-side-packed",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 7_000 },
+    interaction: { ...TWO_SIDES, choices: [...TWO_SIDES.choices] },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "left", display: "Left" },
+    fact: "The left side had 23 dots squeezed into a small patch; the right had 18 spread out. Spread-out dots look like more.",
+    scene: { kind: "sides", seed: 83, left: 23, right: 18, packed: 0 },
+    sceneAlt: "A tight patch of dots on the left, loose dots on the right",
+  },
+  {
+    id: "which-side-mixed",
+    version: 1,
+    type: "which_side",
+    title: "Which side has more?",
+    prompt: "Which side has more dots?",
+    timer: { answerMs: 6_500 },
+    interaction: { ...TWO_SIDES, choices: [...TWO_SIDES.choices] },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "right", display: "Right" },
+    fact: "The right side had 20 dots and the left had 17. Mixed colours stop you from comparing two solid blocks.",
+    scene: { kind: "sides", seed: 89, left: 17, right: 20, mixedColors: true },
+    sceneAlt: "Two groups of multicolored dots",
+  },
+  {
+    id: "which-side-three",
+    version: 1,
+    type: "which_side",
+    title: "Which section has more?",
+    prompt: "Which section has the most dots?",
+    timer: { answerMs: 7_500 },
+    interaction: { ...THREE_SECTIONS, choices: [...THREE_SECTIONS.choices] },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "middle", display: "Middle" },
+    fact: "The middle had 16 dots, the right 14, and the left 13.",
+    scene: { kind: "sides", seed: 97, left: 13, middle: 16, right: 14 },
+    sceneAlt: "Three sections of dots",
+  },
+  {
+    id: "which-side-three-bias",
+    version: 1,
+    type: "which_side",
+    title: "Which section has more?",
+    prompt: "Which section has the most dots?",
+    timer: { answerMs: 7_500 },
+    interaction: { ...THREE_SECTIONS, choices: [...THREE_SECTIONS.choices] },
+    scoring: { method: "binary" },
+    answer: { kind: "choice", id: "right", display: "Right" },
+    fact: "The right had 21 small dots, the left 18, and the middle 15 big ones.",
+    scene: { kind: "sides", seed: 101, left: 18, middle: 15, right: 21, sizeBias: true },
+    sceneAlt: "Three sections with dots of different sizes",
+  },
+];
+
+export const VARIANT_FIXTURES: readonly Fixture[] = [...QUANTITY_VARIANTS, ...WHICH_SIDE_VARIANTS];

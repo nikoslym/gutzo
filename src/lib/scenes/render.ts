@@ -22,7 +22,20 @@ export type SceneSpec =
       /** Only these items are the answer; the rest of `count` are distractors in other colors. */
       subset?: { color: string; count: number };
     }
-  | { kind: "sides"; seed: number; left: number; right: number }
+  | {
+      kind: "sides";
+      seed: number;
+      left: number;
+      right: number;
+      /** Adds a third section between left and right. */
+      middle?: number;
+      /** Sections with fewer dots get bigger dots (area illusion). */
+      sizeBias?: boolean;
+      /** Section packed into a small patch (0 = left, then middle, then right). */
+      packed?: number;
+      /** Every section uses the same mixed palette instead of one colour per side. */
+      mixedColors?: boolean;
+    }
   | { kind: "memory"; shapes: MemoryShape[] }
   | { kind: "time"; durationMs: number; motion?: TimeMotion }
   | {
@@ -272,6 +285,51 @@ function quantityItems(scene: Extract<SceneSpec, { kind: "dots" }>): string {
     .join("");
 }
 
+const SIDE_TINTS = ["#fff1ec", "#f3f6ea", "#eef3ff"];
+const SIDE_COLORS = ["#ef5d3a", "#2f6f4e", "#2f6fed"];
+
+/** Two- or three-way split with optional size, density, and colour illusions. */
+function renderSideVariants(scene: Extract<SceneSpec, { kind: "sides" }>): string {
+  const counts = scene.middle === undefined ? [scene.left, scene.right] : [scene.left, scene.middle, scene.right];
+  const sections = counts.length;
+  const gap = 8;
+  const regionWidth = (360 - gap * (sections - 1)) / sections;
+  const fewest = Math.min(...counts);
+  const most = Math.max(...counts);
+  const random = mulberry32(scene.seed);
+  const tints = sections === 2 ? [SIDE_TINTS[0], SIDE_TINTS[2]] : SIDE_TINTS;
+  const colors = sections === 2 ? [SIDE_COLORS[0], SIDE_COLORS[2]] : SIDE_COLORS;
+
+  let markup = `<defs><clipPath id="split"><rect width="360" height="220" rx="20"/></clipPath></defs><g clip-path="url(#split)">`;
+  counts.forEach((count, index) => {
+    const x0 = index * (regionWidth + gap);
+    const tint = scene.mixedColors ? "#fffaf3" : tints[index]!;
+    markup += `<rect x="${x0.toFixed(1)}" width="${regionWidth.toFixed(1)}" height="220" fill="${tint}"/>`;
+    if (index > 0) {
+      const divider = x0 - gap / 2;
+      markup += `<line x1="${divider.toFixed(1)}" y1="0" x2="${divider.toFixed(1)}" y2="220" stroke="#1a1714" stroke-width="4"/>`;
+    }
+    let radius = 8;
+    if (scene.sizeBias && most !== fewest) {
+      radius = 11 - ((count - fewest) / (most - fewest)) * 5.5;
+    }
+    const packed = scene.packed === index;
+    const patchW = packed ? regionWidth * 0.55 : regionWidth - 28;
+    const patchH = packed ? 110 : 192;
+    const patchX = x0 + (regionWidth - patchW) / 2;
+    const patchY = (220 - patchH) / 2;
+    for (let i = 0; i < count; i += 1) {
+      const cx = patchX + radius / 2 + random() * Math.max(1, patchW - radius);
+      const cy = patchY + radius / 2 + random() * Math.max(1, patchH - radius);
+      const fill = scene.mixedColors
+        ? QUANTITY_DOT_COLORS[Math.floor(random() * QUANTITY_DOT_COLORS.length)]!
+        : colors[index]!;
+      markup += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${radius.toFixed(1)}" fill="${fill}"/>`;
+    }
+  });
+  return markup + `</g>`;
+}
+
 function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
   const seconds = durationMs / 1000;
   const dur = `${seconds}s`;
@@ -347,6 +405,9 @@ export function renderScene(scene: SceneSpec): string {
             : variedDots(scene.count, scene.seed, 0, 0, 360, 220)),
       );
     case "sides":
+      if (scene.middle !== undefined || scene.sizeBias || scene.packed !== undefined || scene.mixedColors) {
+        return svgDocument("0 0 360 220", renderSideVariants(scene));
+      }
       return svgDocument(
         "0 0 360 220",
         `<defs><clipPath id="halves"><rect width="360" height="220" rx="20"/></clipPath></defs>` +
