@@ -6,11 +6,14 @@ export type MemoryShape = {
   size: number;
 };
 
+/** How the time-crossing dot travels — not only duration. */
+export type TimeMotion = "steady" | "ease" | "pause" | "surge" | "bounce" | "zigzag";
+
 export type SceneSpec =
   | { kind: "dots"; seed: number; count: number }
   | { kind: "sides"; seed: number; left: number; right: number }
   | { kind: "memory"; shapes: MemoryShape[] }
-  | { kind: "time"; durationMs: number }
+  | { kind: "time"; durationMs: number; motion?: TimeMotion }
   | {
       kind: "spatial";
       leftX: number;
@@ -120,6 +123,69 @@ function variedDots(count: number, seed: number, x: number, y: number, width: nu
   return markup;
 }
 
+function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
+  const seconds = durationMs / 1000;
+  const dur = `${seconds}s`;
+  const startX = 28;
+  const endX = 332;
+  const trackY = 108;
+  const midY = 58;
+  const tall = motion === "bounce" || motion === "zigzag";
+  const height = tall ? 140 : 100;
+  const track = tall ? trackY : 72;
+  const restY = tall ? midY : 46;
+
+  let animates = "";
+  switch (motion) {
+    case "steady":
+      animates =
+        `<animate attributeName="cx" from="${startX}" to="${endX}" dur="${dur}" fill="freeze"/>`;
+      break;
+    case "ease":
+      // Slow–fast–slow along a straight track.
+      animates =
+        `<animate attributeName="cx" from="${startX}" to="${endX}" dur="${dur}" fill="freeze" ` +
+        `calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.58 1"/>`;
+      break;
+    case "pause":
+      // Cruise, hold still mid-track, then finish.
+      animates =
+        `<animate attributeName="cx" dur="${dur}" fill="freeze" ` +
+        `values="${startX};180;180;${endX}" keyTimes="0;0.32;0.58;1"/>`;
+      break;
+    case "surge":
+      // Linger near the start, then rush the rest.
+      animates =
+        `<animate attributeName="cx" dur="${dur}" fill="freeze" ` +
+        `values="${startX};70;${endX}" keyTimes="0;0.55;1"/>`;
+      break;
+    case "bounce":
+      animates =
+        `<animate attributeName="cx" from="${startX}" to="${endX}" dur="${dur}" fill="freeze" ` +
+        `calcMode="spline" keyTimes="0;1" keySplines="0.2 0.05 0.35 1"/>` +
+        `<animate attributeName="cy" dur="${dur}" fill="freeze" ` +
+        `values="${restY};22;${restY};18;${restY};24;${restY}" keyTimes="0;0.16;0.33;0.5;0.66;0.83;1"/>`;
+      break;
+    case "zigzag":
+      animates =
+        `<animate attributeName="cx" from="${startX}" to="${endX}" dur="${dur}" fill="freeze"/>` +
+        `<animate attributeName="cy" dur="${dur}" fill="freeze" ` +
+        `values="${restY};28;88;28;88;${restY}" keyTimes="0;0.2;0.4;0.6;0.8;1"/>`;
+      break;
+    default: {
+      const unreachable: never = motion;
+      return unreachable;
+    }
+  }
+
+  return svgDocument(
+    `0 0 360 ${height}`,
+    `<rect width="360" height="${height}" rx="20" fill="#fffaf3"/>` +
+      `<line x1="${startX}" y1="${track}" x2="${endX}" y2="${track}" stroke="#e4d9c8" stroke-width="6" stroke-linecap="round"/>` +
+      `<circle cx="${startX}" cy="${restY}" r="12" fill="#ef5d3a">${animates}</circle>`,
+  );
+}
+
 export function renderScene(scene: SceneSpec): string {
   switch (scene.kind) {
     case "dots":
@@ -153,17 +219,8 @@ export function renderScene(scene: SceneSpec): string {
             )
             .join(""),
       );
-    case "time": {
-      const seconds = scene.durationMs / 1000;
-      return svgDocument(
-        "0 0 360 100",
-        `<rect width="360" height="100" rx="20" fill="#fffaf3"/>` +
-          `<line x1="28" y1="72" x2="332" y2="72" stroke="#e4d9c8" stroke-width="6" stroke-linecap="round"/>` +
-          `<circle cx="28" cy="46" r="12" fill="#ef5d3a">` +
-          `<animate attributeName="cx" from="28" to="332" dur="${seconds}s" fill="freeze"/>` +
-          `</circle>`,
-      );
-    }
+    case "time":
+      return renderTimeCrossing(scene.durationMs, scene.motion ?? "steady");
     case "spatial":
       return svgDocument(
         "0 0 360 160",

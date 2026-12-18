@@ -30,8 +30,22 @@ describe("scene svg", () => {
     const time = renderScene(getFixture("time-crossing")!.scene!);
     const spatial = renderScene(getFixture("spatial-posts")!.scene!);
     assert.match(time, /<animate /);
+    assert.match(time, /attributeName="cy"/);
     assert.equal(time.includes("data-answer"), false);
     assert.equal(spatial.includes("16.5"), false);
     assert.match(spatial, /10 m/);
+  });
+
+  it("varies time-crossing motion beyond steady speed", () => {
+    const bounce = renderScene({ kind: "time", durationMs: 4_000, motion: "bounce" });
+    const pause = renderScene({ kind: "time", durationMs: 4_000, motion: "pause" });
+    const surge = renderScene({ kind: "time", durationMs: 4_000, motion: "surge" });
+    const zigzag = renderScene({ kind: "time", durationMs: 4_000, motion: "zigzag" });
+    const ease = renderScene({ kind: "time", durationMs: 4_000, motion: "ease" });
+    assert.match(bounce, /attributeName="cy"/);
+    assert.match(zigzag, /attributeName="cy"/);
+    assert.match(pause, /keyTimes="0;0\.32;0\.58;1"/);
+    assert.match(surge, /keyTimes="0;0\.55;1"/);
+    assert.match(ease, /keySplines/);
   });
 });

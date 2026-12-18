@@ -10,7 +10,9 @@ export function TimeGame({ challenge, phase, onDraft }: GameProps) {
   return (
     <div className="grid gap-4">
       <SceneFrame src={challenge.sceneUrl} alt={challenge.sceneAlt ?? ""} />
-      {phase === "exposure" ? <p className="text-sm text-ink/70">Watch the dot cross.</p> : null}
+      {phase === "exposure" ? (
+        <p className="text-sm text-ink/70">Watch the whole crossing — speed and path can change.</p>
+      ) : null}
       {phase === "answer" ? (
         <GuessSlider
           min={interaction.min}
