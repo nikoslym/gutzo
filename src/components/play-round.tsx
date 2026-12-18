@@ -8,7 +8,7 @@ import { primaryButton, secondaryButton } from "@/components/screen";
 import type { PlayerAnswer, PublicChallenge, Reveal } from "@/lib/challenges/types";
 import { phaseAt, remainingMs } from "@/lib/session/phase";
 
-const choiceKinds = new Set(["choice", "predict"]);
+const choiceKinds = new Set(["choice"]);
 
 export function PlayRound({
   challenge,

@@ -19,7 +19,8 @@ export type PredictConfig = {
   step: number;
   width: number;
   height: number;
-  bins: PredictBin[];
+  /** Optional visual sections; scoring uses the continuous landing x. */
+  bins?: PredictBin[];
 };
 
 export const PREDICT_BINS: PredictBin[] = [
@@ -41,7 +42,6 @@ export const PREDICT: PredictConfig = {
   step: 0.05,
   width: 320,
   height: 220,
-  bins: PREDICT_BINS,
 };
 
 const STEP = 1 / 240;
@@ -141,7 +141,7 @@ export function sampleFrames(start: number, end: number, config: PredictConfig =
 }
 
 export function binForX(x: number, config: PredictConfig = PREDICT): PredictBin {
-  const bins = config.bins;
+  const bins = config.bins ?? PREDICT_BINS;
   const found = bins.find((bin, index) => {
     const last = index === bins.length - 1;
     return x >= bin.x1 && (last ? x <= bin.x2 : x < bin.x2);
@@ -149,8 +149,12 @@ export function binForX(x: number, config: PredictConfig = PREDICT): PredictBin 
   return found ?? (x < bins[0]!.x1 ? bins[0]! : bins[bins.length - 1]!);
 }
 
+export function landingX(config: PredictConfig = PREDICT): number {
+  return roundTo(ballAt(landingTime(config), config).x, 1);
+}
+
 export function landingBin(config: PredictConfig = PREDICT): PredictBin {
-  return binForX(ballAt(landingTime(config), config).x, config);
+  return binForX(landingX(config), config);
 }
 
 /** Closest the ball gets to any peg surface at this frame. */
@@ -177,31 +181,36 @@ export function withAutoPause(config: Omit<PredictConfig, "pause">): PredictConf
   return { ...draft, pause: Math.floor((firstContactTime(draft) - 0.14) * 100) / 100 };
 }
 
-/** Exact pocket 100; an adjacent pocket (left vs far-left, etc.) scores nearMiss. */
-export function predictScoring(bins: readonly PredictBin[], nearMiss = 50): ScoringConfig {
-  return {
-    method: "adjacent_choice",
-    order: bins.map((bin) => bin.id),
-    nearMiss,
-  };
+/**
+ * Continuous landing score: full marks within a few board units, then a soft falloff.
+ * Tolerance is in the same units as board x (0…width).
+ */
+export function predictScoring(tolerance = 80): ScoringConfig {
+  return { method: "absolute_tolerance", tolerance };
 }
 
 /** Board layout for the client; frames are filled in by toPublic. */
 export function predictInteraction(config: PredictConfig): PublicInteraction {
   return {
     kind: "predict",
-    choices: config.bins.map((bin) => ({ id: bin.id, label: bin.label })),
-    bins: config.bins,
     keyframes: [],
     width: config.width,
     height: config.height,
     ground: config.ground,
     pegs: config.pegs,
     walls: config.walls,
+    min: 0,
+    max: config.width,
+    step: 1,
   };
 }
 
 /** Where the ball would land if pegs and walls didn't exist — the naive guess. */
+export function naiveLandingX(config: PredictConfig = PREDICT): number {
+  return landingX({ ...config, pegs: [], walls: false });
+}
+
+/** @deprecated Prefer naiveLandingX — kept for older tests. */
 export function naiveBin(config: PredictConfig = PREDICT): PredictBin {
-  return landingBin({ ...config, pegs: [], walls: false });
+  return binForX(naiveLandingX(config), config);
 }

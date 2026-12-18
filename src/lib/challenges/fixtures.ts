@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  landingBin,
+  landingX,
   PREDICT,
   predictInteraction,
   predictScoring,
@@ -44,7 +44,7 @@ export type Fixture = {
   physics?: PredictConfig;
 };
 
-const landing = landingBin(PREDICT);
+const landing = landingX(PREDICT);
 
 function spatialMetres(
   leftX: number,
@@ -545,20 +545,20 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "predict-ball",
-    version: 3,
+    version: 4,
     type: "predict",
     title: "Predict the outcome",
-    prompt: "The ball is heading for the peg. Where will it land?",
-    timer: { exposureMs: 1_400, answerMs: 7_000 },
+    prompt: "The ball is heading for the peg. Mark exactly where it will land.",
+    timer: { exposureMs: 1_400, answerMs: 8_000 },
     interaction: predictInteraction(PREDICT),
     physics: PREDICT,
-    scoring: predictScoring(PREDICT.bins),
+    scoring: predictScoring(),
     answer: {
-      kind: "choice",
-      id: landing.id,
-      display: `The ${landing.label.toLowerCase()} pocket`,
+      kind: "number",
+      value: landing,
+      display: `${Math.round(landing)} from the left`,
     },
-    fact: "The peg kicks the ball off the straight arc and into the left pocket. Center would have been a near miss.",
+    fact: "The peg kicks the ball off the straight arc. Mark the spot, not just the side.",
   },
   {
     id: "size-whale-car",

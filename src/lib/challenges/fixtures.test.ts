@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { challengeIdForType, getFixture, listPublicChallenges, SAMPLE_DAY_IDS, toPublic } from "@/lib/challenges/fixtures";
 import {
-  binForX,
   gapToPeg,
   hasLanded,
-  landingBin,
+  landingX,
   landingTime,
-  naiveBin,
+  naiveLandingX,
   PREDICT,
   sampleFrames,
 } from "@/lib/challenges/physics";
@@ -77,6 +76,9 @@ describe("public challenges", () => {
     assert.equal(predict.interaction.kind, "predict");
     if (predict.interaction.kind !== "predict") return;
     assert.ok(predict.interaction.keyframes.length > 2);
+    assert.equal(predict.interaction.min, 0);
+    assert.equal(predict.interaction.max, PREDICT.width);
+    assert.equal(predict.interaction.step, 1);
     for (const frame of predict.interaction.keyframes) {
       assert.ok(frame.t <= PREDICT.pause + 1e-9);
     }
@@ -88,7 +90,10 @@ describe("public challenges", () => {
     const paused = predict.interaction.keyframes[predict.interaction.keyframes.length - 1];
     assert.ok(outcome.some((frame) => frame.x < paused.x - 20), "the peg should knock the ball back");
     const answer = getFixture("predict-ball")?.answer;
-    assert.equal(answer?.kind === "choice" && answer.id, "left");
+    assert.equal(answer?.kind, "number");
+    if (answer?.kind === "number") {
+      assert.equal(answer.value, landingX(PREDICT));
+    }
   });
 
   it("keeps the spatial answer equal to the drawn distance", () => {
@@ -100,56 +105,66 @@ describe("public challenges", () => {
     assert.equal(metres, fixture.answer.value);
   });
 
-  it("gives every predict variant a hidden, non-obvious landing", () => {
-    const expected: Record<string, string> = {
-      "predict-two-pegs": "right",
-      "predict-wall": "center",
-      "predict-five-pockets": "right",
-      "predict-lob": "center",
-      "predict-peg-right": "right",
-      "predict-five-far": "far-left",
-    };
-    const landings = new Set<string>();
-    for (const [id, bin] of Object.entries(expected)) {
+  it("gives every predict variant a hidden, non-obvious continuous landing", () => {
+    const ids = [
+      "predict-two-pegs",
+      "predict-wall",
+      "predict-five-pockets",
+      "predict-lob",
+      "predict-peg-right",
+      "predict-five-far",
+    ];
+    const landings = new Set<number>();
+    for (const id of ids) {
       const fixture = getFixture(id)!;
       const physics = fixture.physics!;
-      landings.add(bin);
+      const x = landingX(physics);
+      landings.add(x);
       assert.ok(hasLanded(physics), id);
-      assert.equal(landingBin(physics).id, bin, id);
-      assert.equal(fixture.answer.kind === "choice" && fixture.answer.id, bin, id);
-      assert.notEqual(naiveBin(physics).id, bin, `${id} should beat the naive guess`);
+      assert.equal(fixture.answer.kind, "number", id);
+      if (fixture.answer.kind === "number") {
+        assert.equal(fixture.answer.value, x, id);
+      }
+      assert.ok(Math.abs(naiveLandingX(physics) - x) > 20, `${id} should beat the naive guess`);
       assert.ok(physics.pause >= 0.3, id);
-      assert.equal(fixture.scoring.method, "adjacent_choice", id);
+      assert.equal(fixture.scoring.method, "absolute_tolerance", id);
       const pub = toPublic(fixture);
       if (pub.interaction.kind !== "predict") throw new Error(id);
+      assert.equal(pub.interaction.min, 0, id);
+      assert.equal(pub.interaction.max, physics.width, id);
       for (const frame of pub.interaction.keyframes) {
         assert.ok(frame.t <= physics.pause + 1e-9, id);
         assert.ok(gapToPeg(frame, physics) > 8, `${id} shows a peg hit`);
       }
-      assert.equal(pub.interaction.choices.length, physics.bins.length);
       assert.equal(keysIn(pub).includes("physics"), false);
-      const reveal = buildReveal(fixture, { kind: "choice", id: bin });
+      const reveal = buildReveal(fixture, { kind: "number", value: x });
       assert.equal(reveal.score, 100);
       const last = reveal.outcomeKeyframes!.at(-1)!;
-      assert.equal(binForX(last.x, physics).id, bin, id);
+      assert.ok(Math.abs(last.x - x) < 2, id);
     }
-    assert.ok(landings.size >= 3, "predict variants should land in different pockets");
+    assert.ok(landings.size >= 3, "predict variants should land in different spots");
     const twoPegs = getFixture("predict-two-pegs")!.physics!;
-    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[0]!] }).id, "right");
-    assert.notEqual(landingBin({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }).id, "right");
+    const together = landingX(twoPegs);
+    assert.ok(Math.abs(landingX({ ...twoPegs, pegs: [twoPegs.pegs[0]!] }) - together) > 15);
+    assert.ok(Math.abs(landingX({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }) - together) > 15);
   });
 
-  it("awards adjacent-pocket near misses at 50 on predict rounds", () => {
+  it("scores predict landings by distance along the floor", () => {
     const five = getFixture("predict-five-far")!;
-    assert.equal(buildReveal(five, { kind: "choice", id: "far-left" }).score, 100);
-    const near = buildReveal(five, { kind: "choice", id: "left" });
-    assert.equal(near.score, 50);
-    assert.equal(near.deltaLabel, "Next pocket over");
-    assert.equal(buildReveal(five, { kind: "choice", id: "right" }).score, 0);
+    assert.equal(five.answer.kind, "number");
+    if (five.answer.kind !== "number") return;
+    const x = five.answer.value;
+    assert.equal(buildReveal(five, { kind: "number", value: x }).score, 100);
+    const near = buildReveal(five, { kind: "number", value: x + 40 });
+    assert.ok(near.score > 40 && near.score < 100);
+    assert.match(near.deltaLabel ?? "", /too far right/);
+    const far = buildReveal(five, { kind: "number", value: x + 200 });
+    assert.ok(far.score < near.score);
     const three = getFixture("predict-two-pegs")!;
-    assert.equal(buildReveal(three, { kind: "choice", id: "right" }).score, 100);
-    assert.equal(buildReveal(three, { kind: "choice", id: "center" }).score, 50);
-    assert.equal(buildReveal(three, { kind: "choice", id: "left" }).score, 0);
+    assert.equal(three.answer.kind, "number");
+    if (three.answer.kind !== "number") return;
+    assert.equal(buildReveal(three, { kind: "number", value: three.answer.value }).score, 100);
+    assert.ok(buildReveal(three, { kind: "number", value: three.answer.value - 30 }).score > 50);
   });
 
   it("scores size variants, including the flipped bigger-than-reference round", () => {
@@ -170,7 +185,9 @@ describe("public challenges", () => {
 
   it("reveals the predict outcome only from the scored result", () => {
     const fixture = getFixture("predict-ball")!;
-    const reveal = buildReveal(fixture, { kind: "choice", id: "left" });
+    assert.equal(fixture.answer.kind, "number");
+    if (fixture.answer.kind !== "number") return;
+    const reveal = buildReveal(fixture, { kind: "number", value: fixture.answer.value });
     assert.equal(reveal.score, 100);
     assert.ok((reveal.outcomeKeyframes ?? []).some((frame) => frame.t > PREDICT.pause));
     const pub = JSON.stringify(toPublic(fixture));

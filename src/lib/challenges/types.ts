@@ -61,14 +61,16 @@ export type PublicInteraction =
   | { kind: "duration"; min: number; max: number; step: number }
   | {
       kind: "predict";
-      choices: Choice[];
-      bins: PredictBin[];
       keyframes: Keyframe[];
       width: number;
       height: number;
       ground: number;
       pegs: { x: number; y: number; r: number }[];
       walls?: boolean;
+      /** Slider range along the floor (board x). */
+      min: number;
+      max: number;
+      step: number;
     }
   | {
       kind: "size";

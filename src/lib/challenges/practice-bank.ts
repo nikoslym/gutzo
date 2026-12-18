@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Fixture } from "@/lib/challenges/fixtures";
 import {
-  landingBin,
+  landingX,
   PREDICT_BINS,
   predictInteraction,
   predictScoring,
@@ -230,17 +230,17 @@ function predict(
   physics: PredictConfig,
   fact: string,
 ): Fixture {
-  const bin = landingBin(physics);
+  const x = landingX(physics);
   return {
     id,
-    version: 1,
+    version: 2,
     type: "predict",
     title: "Predict the outcome",
     prompt,
-    timer: { exposureMs: Math.round(physics.pause * 1000) + 900, answerMs: 7_000 },
+    timer: { exposureMs: Math.round(physics.pause * 1000) + 900, answerMs: 8_000 },
     interaction: predictInteraction(physics),
-    scoring: predictScoring(physics.bins),
-    answer: { kind: "choice", id: bin.id, display: `The ${bin.label.toLowerCase()} pocket` },
+    scoring: predictScoring(),
+    answer: { kind: "number", value: x, display: `${Math.round(x)} from the left` },
     fact,
     physics,
   };
@@ -879,7 +879,7 @@ const MEMORY: Fixture[] = [
 const PREDICT: Fixture[] = [
   predict(
     "practice-predict-peg-right",
-    "The ball is heading for the peg. Where will it land?",
+    "The ball is heading for the peg. Mark exactly where it will land.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -889,11 +889,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 100, y: 110, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    "An early kick from a low peg sends the ball into the right pocket.",
+    "An early kick from a low peg sends the ball deep into the right side.",
   ),
   predict(
     "practice-predict-peg-center",
-    "The ball is heading for the peg. Where will it land?",
+    "The ball is heading for the peg. Mark exactly where it will land.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -903,11 +903,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 220, y: 150, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    "It looked bound for the right, but the peg dropped it into the center.",
+    "It looked bound for the right, but the peg dropped it nearer the center.",
   ),
   predict(
     "practice-predict-two-pegs-right",
-    "Two pegs stand in the way. Where will the ball land?",
+    "Two pegs stand in the way. Mark exactly where the ball will land.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -920,11 +920,11 @@ const PREDICT: Fixture[] = [
       ],
       bins: PREDICT_BINS,
     }),
-    "Either peg alone lands elsewhere; together they push the ball into the right pocket.",
+    "Either peg alone lands elsewhere; together they push the ball farther right.",
   ),
   predict(
     "practice-predict-two-pegs-center",
-    "Two pegs stand in the way. Where will the ball land?",
+    "Two pegs stand in the way. Mark exactly where the ball will land.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -937,11 +937,11 @@ const PREDICT: Fixture[] = [
       ],
       bins: PREDICT_BINS,
     }),
-    "The first peg alone would go right; the second knocks it back into the center.",
+    "The first peg alone would go right; the second knocks it back toward the center.",
   ),
   predict(
     "practice-predict-wall-left",
-    "The box has walls. Where will the ball land?",
+    "The box has walls. Mark exactly where the ball will land.",
     withAutoPause({
       ...BOARD,
       x0: 40,
@@ -952,11 +952,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 250, y: 120, r: 14 }],
       bins: PREDICT_BINS,
     }),
-    "After the wall bounce, the peg on the right shoved the ball into the left pocket.",
+    "After the wall bounce, the peg on the right shoved the ball toward the left.",
   ),
   predict(
     "practice-predict-wall-center",
-    "The box has walls. Where will the ball land?",
+    "The box has walls. Mark exactly where the ball will land.",
     withAutoPause({
       ...BOARD,
       x0: 40,
@@ -967,11 +967,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 60, y: 150, r: 14 }],
       bins: PREDICT_BINS,
     }),
-    "The wall bounce drops it into the center — the peg barely matters.",
+    "The wall bounce drops it near the center — the peg barely matters.",
   ),
   predict(
     "practice-predict-lob-center",
-    "A high lob is heading for the peg. Where will it land?",
+    "A high lob is heading for the peg. Mark exactly where it will land.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -981,11 +981,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 180, y: 80, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    "The lob clipped the peg and settled in the center instead of the right.",
+    "The lob clipped the peg and settled near the center instead of farther right.",
   ),
   predict(
     "practice-predict-five-right",
-    "Five pockets wait below. Where will the ball land?",
+    "Mark exactly where the ball will land after the peg.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -995,11 +995,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 140, y: 130, r: 16 }],
       bins: FIVE_BINS,
     }),
-    "It landed in the right pocket. Far right would have scored half — close, but not exact.",
+    "It landed well into the right half. A mark a little farther right still scores well.",
   ),
   predict(
     "practice-predict-five-far-left",
-    "Five pockets wait below. Where will the ball land?",
+    "Mark exactly where the ball will land after the peg.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -1009,11 +1009,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 160, y: 110, r: 16 }],
       bins: FIVE_BINS,
     }),
-    "A hard bounce sent it into the far left. Plain left is the near miss.",
+    "A hard bounce sent it toward the far left. A mark a little less left would still score well.",
   ),
   predict(
     "practice-predict-five-far-right",
-    "Five pockets wait below. Where will the ball land?",
+    "Mark exactly where the ball will land after the peg.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -1023,11 +1023,11 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 100, y: 110, r: 16 }],
       bins: FIVE_BINS,
     }),
-    "The early kick carried all the way to the far-right pocket.",
+    "The early kick carried all the way deep into the far right.",
   ),
   predict(
     "practice-predict-five-middle",
-    "Five pockets wait below. Where will the ball land?",
+    "Mark exactly where the ball will land after the peg.",
     withAutoPause({
       ...BOARD,
       x0: 28,
@@ -1037,7 +1037,7 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 220, y: 150, r: 16 }],
       bins: FIVE_BINS,
     }),
-    "It looked headed for the right half, but the peg dropped it into the middle.",
+    "It looked headed for the right half, but the peg dropped it nearer the middle.",
   ),
 ];
 

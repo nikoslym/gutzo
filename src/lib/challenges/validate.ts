@@ -47,9 +47,13 @@ export function validateSubmission(
       }
       return null;
     case "choice":
-    case "predict":
       if (submission.kind !== "choice" || !interaction.choices.some((choice) => choice.id === submission.id)) {
         return "That isn't one of the choices.";
+      }
+      return null;
+    case "predict":
+      if (submission.kind !== "number" || !inRange(submission.value, interaction.min, interaction.max)) {
+        return "Mark a spot along the floor.";
       }
       return null;
     case "duration":
