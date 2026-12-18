@@ -684,7 +684,146 @@ const SIZE_VARIANTS: Fixture[] = [
   },
 ];
 
+function numerical(
+  id: string,
+  prompt: string,
+  unit: string,
+  slider: { max: number; step: number },
+  scoring: { floor: number; tolerance: number },
+  value: number,
+  display: string,
+  fact: string,
+): Fixture {
+  return {
+    id,
+    version: 1,
+    type: "numerical",
+    title: "Numerical estimation",
+    prompt,
+    unit,
+    timer: { answerMs: 12_000 },
+    interaction: { kind: "slider", min: 0, max: slider.max, step: slider.step },
+    scoring: { method: "relative", ...scoring },
+    answer: { kind: "number", value, display },
+    fact,
+  };
+}
+
+function percentage(id: string, prompt: string, value: number, tolerance: number, fact: string): Fixture {
+  return {
+    id,
+    version: 1,
+    type: "percentage",
+    title: "Percentage estimation",
+    prompt,
+    timer: { answerMs: 10_000 },
+    interaction: { kind: "percent" },
+    scoring: { method: "absolute_tolerance", tolerance },
+    answer: { kind: "number", value, display: `${value}%` },
+    fact,
+  };
+}
+
+const TEXT_VARIANTS: Fixture[] = [
+  numerical(
+    "numerical-bones",
+    "How many bones are in an adult human body?",
+    "bones",
+    { max: 500, step: 1 },
+    { floor: 20, tolerance: 4 },
+    206,
+    "206 bones",
+    "Adults have 206 bones. Babies start with around 300, and many fuse together as they grow.",
+  ),
+  numerical(
+    "numerical-sun",
+    "How far is the Sun from Earth, on average?",
+    "million kilometres",
+    { max: 400, step: 1 },
+    { floor: 15, tolerance: 3 },
+    150,
+    "150 million kilometres",
+    "Earth orbits about 150 million kilometres from the Sun. Light covers that in a little over eight minutes.",
+  ),
+  numerical(
+    "numerical-sunlight-minutes",
+    "How many minutes does sunlight take to reach Earth?",
+    "minutes",
+    { max: 30, step: 0.1 },
+    { floor: 1, tolerance: 0.3 },
+    8.3,
+    "8.3 minutes",
+    "Sunlight takes about 8 minutes 20 seconds to reach us, so you always see the Sun as it was a few minutes ago.",
+  ),
+  numerical(
+    "numerical-pyramid",
+    "About how many years ago was the Great Pyramid of Giza built?",
+    "years",
+    { max: 10_000, step: 50 },
+    { floor: 400, tolerance: 100 },
+    4_500,
+    "About 4,500 years",
+    "The Great Pyramid was finished around 2560 BC, roughly 4,500 years ago. Cleopatra lived closer to the Moon landing than to its construction.",
+  ),
+  numerical(
+    "numerical-burj",
+    "How tall is the Burj Khalifa?",
+    "metres",
+    { max: 1_500, step: 5 },
+    { floor: 60, tolerance: 10 },
+    828,
+    "828 metres",
+    "The Burj Khalifa in Dubai is 828 metres tall, two and a half Eiffel Towers.",
+  ),
+  numerical(
+    "numerical-heartbeats",
+    "About how many times does a resting heart beat in an hour?",
+    "beats",
+    { max: 10_000, step: 50 },
+    { floor: 400, tolerance: 150 },
+    4_200,
+    "About 4,200 beats",
+    "At around 70 beats a minute, a resting heart beats about 4,200 times an hour and over 100,000 times a day.",
+  ),
+  percentage(
+    "percentage-freshwater",
+    "What percentage of Earth's water is fresh water?",
+    3,
+    15,
+    "Only about 3% of Earth's water is fresh, and most of that is locked in ice caps and glaciers.",
+  ),
+  percentage(
+    "percentage-antarctica-ice",
+    "What percentage of Antarctica is covered by ice?",
+    98,
+    15,
+    "About 98% of Antarctica is under ice, on average almost two kilometres thick.",
+  ),
+  percentage(
+    "percentage-left-handed",
+    "Roughly what share of people are left-handed?",
+    10,
+    20,
+    "About one person in ten is left-handed, a share that has stayed fairly steady across history.",
+  ),
+  percentage(
+    "percentage-brain-weight",
+    "What percentage of an adult's body weight is the brain?",
+    2,
+    15,
+    "The brain is only about 2% of body weight, but it uses around 20% of the body's energy.",
+  ),
+  percentage(
+    "percentage-sleep",
+    "What fraction of a lifetime does the average person spend asleep? Answer as a percentage.",
+    33,
+    25,
+    "Most people sleep about a third of their lives, roughly 33%.",
+  ),
+];
+
 export const VARIANT_FIXTURES: readonly Fixture[] = [
+  ...TEXT_VARIANTS,
   ...QUANTITY_VARIANTS,
   ...WHICH_SIDE_VARIANTS,
   ...MEMORY_VARIANTS,
