@@ -6,15 +6,16 @@ export function buildDailyShareText(input: {
   score: number;
   betterThanPercent: number;
   rounds: { title: string; score: number }[];
+  practice?: boolean;
 }): string {
   const lines = input.rounds.map((round) => `${round.title} · ${round.score}`).join("\n");
-  return [
-    `Gutzo ${input.dateKey}`,
-    `Score ${input.score} · Better than ${input.betterThanPercent}% of today's players`,
-    lines,
-    "Trust your gut.",
-    GUTZO_SITE_URL,
-  ].join("\n");
+  const headline = input.practice
+    ? `Gutzo practice · ${input.dateKey}`
+    : `Gutzo ${input.dateKey}`;
+  const standing = input.practice
+    ? `Score ${input.score} · Practice (not counted for today)`
+    : `Score ${input.score} · Better than ${input.betterThanPercent}% of today's players`;
+  return [headline, standing, lines, "Trust your gut.", GUTZO_SITE_URL].join("\n");
 }
 
 export function xIntentUrl(text: string): string {

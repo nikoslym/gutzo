@@ -8,9 +8,11 @@ import type { PublicChallenge } from "@/lib/challenges/types";
 export function DayPlay({
   challenges,
   dateKey,
+  practice = false,
 }: {
   challenges: PublicChallenge[];
   dateKey: string;
+  practice?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [scores, setScores] = useState<number[]>([]);
@@ -22,6 +24,7 @@ export function DayPlay({
         dateKey={dateKey}
         challenges={challenges}
         scores={scores}
+        practice={practice}
         onReplay={() => {
           setScores([]);
           setIndex(0);
@@ -40,7 +43,13 @@ export function DayPlay({
       challenge={challenge}
       step={index + 1}
       total={challenges.length}
-      completeLabel={index === challenges.length - 1 ? "See daily score" : "Next round"}
+      completeLabel={
+        index === challenges.length - 1
+          ? practice
+            ? "See practice score"
+            : "See daily score"
+          : "Next round"
+      }
       onComplete={(score) => {
         setScores((current) => [...current, score]);
         setIndex((current) => current + 1);

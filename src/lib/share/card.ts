@@ -3,6 +3,7 @@ export type ShareCardInput = {
   score: number;
   betterThanPercent: number;
   rounds: { title: string; score: number }[];
+  practice?: boolean;
 };
 
 const CARD_W = 1080;
@@ -57,7 +58,7 @@ export function drawShareCard(input: ShareCardInput): HTMLCanvasElement {
 
   ctx.fillStyle = "#2f6f4e";
   ctx.font = "600 36px system-ui, sans-serif";
-  ctx.fillText(input.dateKey, 96, 380);
+  ctx.fillText(input.practice ? "Practice" : input.dateKey, 96, 380);
 
   ctx.fillStyle = "#1a1714";
   ctx.font = "700 280px Georgia, serif";
@@ -65,10 +66,17 @@ export function drawShareCard(input: ShareCardInput): HTMLCanvasElement {
 
   ctx.fillStyle = "#ef5d3a";
   ctx.font = "700 52px system-ui, sans-serif";
-  ctx.fillText(`Better than ${input.betterThanPercent}%`, 96, 820);
-  ctx.fillStyle = "#1a1714";
-  ctx.font = "500 40px system-ui, sans-serif";
-  ctx.fillText("of today's players", 96, 880);
+  if (input.practice) {
+    ctx.fillText("Practice set", 96, 820);
+    ctx.fillStyle = "#1a1714";
+    ctx.font = "500 40px system-ui, sans-serif";
+    ctx.fillText("Not counted for today", 96, 880);
+  } else {
+    ctx.fillText(`Better than ${input.betterThanPercent}%`, 96, 820);
+    ctx.fillStyle = "#1a1714";
+    ctx.font = "500 40px system-ui, sans-serif";
+    ctx.fillText("of today's players", 96, 880);
+  }
 
   let y = 1000;
   for (const round of input.rounds) {

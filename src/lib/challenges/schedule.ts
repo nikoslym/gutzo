@@ -71,3 +71,95 @@ export function dateKeyForDayNumber(dayNumber: number): string | null {
   const stamp = new Date(start + (dayNumber - 1) * 86_400_000);
   return stamp.toISOString().slice(0, 10);
 }
+
+/** Quizzes that never appear in the daily run — practice bank only. */
+export const PRACTICE_ONLY_IDS = [
+  "numerical-nile",
+  "percentage-oxygen",
+  "quantity-practice",
+  "which-side-practice",
+  "visual-memory-green",
+  "time-practice",
+  "spatial-practice",
+] as const;
+
+export type PracticeCatalogEntry = {
+  id: string;
+  source: "past" | "practice";
+  /** Present when the quiz came from a past daily. */
+  dateKey?: string;
+  dayNumber?: number;
+};
+
+/** Past daily quizzes only — today's lineup stays out of practice. */
+export function pastDailyEntries(date: Date = new Date()): PracticeCatalogEntry[] {
+  const todayIndex = dayIndexForDate(date);
+  const entries: PracticeCatalogEntry[] = [];
+  const seen = new Set<string>();
+  for (let day = 0; day < todayIndex; day += 1) {
+    const dateKey = dateKeyForDayNumber(day + 1);
+    for (const id of DAY_LINEUPS[day]) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      entries.push({
+        id,
+        source: "past",
+        dateKey: dateKey ?? undefined,
+        dayNumber: day + 1,
+      });
+    }
+  }
+  return entries;
+}
+
+/** Past dailies plus practice-only quizzes. */
+export function practiceCatalog(date: Date = new Date()): PracticeCatalogEntry[] {
+  const past = pastDailyEntries(date);
+  const seen = new Set(past.map((entry) => entry.id));
+  const practiceOnly = PRACTICE_ONLY_IDS.filter((id) => !seen.has(id)).map((id) => ({
+    id,
+    source: "practice" as const,
+  }));
+  return [...past, ...practiceOnly];
+}
+
+/**
+ * Three practice quizzes with different mechanics when the pool allows.
+ * Prefers mixing past and practice-only ids.
+ */
+export function pickPracticeSet(
+  date: Date = new Date(),
+  random: () => number = Math.random,
+  typeForId: (id: string) => string | undefined,
+): string[] {
+  const catalog = practiceCatalog(date);
+  const byType = new Map<string, string[]>();
+  for (const entry of catalog) {
+    const type = typeForId(entry.id);
+    if (!type) continue;
+    const list = byType.get(type) ?? [];
+    list.push(entry.id);
+    byType.set(type, list);
+  }
+  const types = [...byType.keys()];
+  for (let i = types.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [types[i], types[j]] = [types[j]!, types[i]!];
+  }
+  const picked: string[] = [];
+  for (const type of types) {
+    if (picked.length >= 3) break;
+    const options = byType.get(type) ?? [];
+    if (options.length === 0) continue;
+    const id = options[Math.floor(random() * options.length)]!;
+    picked.push(id);
+  }
+  if (picked.length < 3) {
+    const remaining = catalog.map((entry) => entry.id).filter((id) => !picked.includes(id));
+    while (picked.length < 3 && remaining.length > 0) {
+      const index = Math.floor(random() * remaining.length);
+      picked.push(remaining.splice(index, 1)[0]!);
+    }
+  }
+  return picked.slice(0, 3);
+}

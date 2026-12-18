@@ -7,6 +7,10 @@ import {
   challengeIdsForDayNumber,
   DAY_LINEUPS,
   dayIndexForDate,
+  pastDailyEntries,
+  pickPracticeSet,
+  PRACTICE_ONLY_IDS,
+  practiceCatalog,
   SCHEDULE_START,
 } from "@/lib/challenges/schedule";
 import { GAME_TYPES } from "@/lib/challenges/types";
@@ -54,5 +58,27 @@ describe("ten-day schedule", () => {
     assert.deepEqual(challengeIdsForDayNumber(10), [...DAY_LINEUPS[9]]);
     assert.equal(challengeIdsForDayNumber(0), null);
     assert.equal(challengeIdsForDayNumber(11), null);
+  });
+
+  it("keeps today's daily out of practice and includes practice-only quizzes", () => {
+    const onDayTwo = new Date("2026-12-18T12:00:00+02:00");
+    const past = pastDailyEntries(onDayTwo);
+    assert.ok(past.some((entry) => entry.id === "numerical-mariana"));
+    assert.equal(
+      past.some((entry) => (DAY_LINEUPS[1] as readonly string[]).includes(entry.id)),
+      false,
+    );
+    const catalog = practiceCatalog(onDayTwo);
+    for (const id of PRACTICE_ONLY_IDS) {
+      assert.ok(catalog.some((entry) => entry.id === id && entry.source === "practice"));
+    }
+    let unit = 0;
+    const random = () => {
+      unit += 0.17;
+      return unit % 1;
+    };
+    const set = pickPracticeSet(onDayTwo, random, (id) => getFixture(id)?.type);
+    assert.equal(set.length, 3);
+    assert.equal(new Set(set).size, 3);
   });
 });

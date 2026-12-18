@@ -19,7 +19,15 @@ function yForDensity(density: number): number {
   return PAD_T + plotH * (1 - density);
 }
 
-export function ScoreCurve({ standing, score }: { standing: ScoreStanding; score: number }) {
+export function ScoreCurve({
+  standing,
+  score,
+  caption,
+}: {
+  standing: ScoreStanding;
+  score: number;
+  caption?: string;
+}) {
   const gradId = useId();
   const { curve, betterThanPercent } = standing;
   const clamped = Math.min(DAILY_SCORE_MAX, Math.max(0, score));
@@ -82,7 +90,7 @@ export function ScoreCurve({ standing, score }: { standing: ScoreStanding; score
         ))}
       </svg>
       <p className="mt-2 text-center text-sm font-semibold text-coral">
-        Better than {betterThanPercent}% of today&apos;s players
+        {caption ?? `Better than ${betterThanPercent}% of today's players`}
       </p>
     </div>
   );

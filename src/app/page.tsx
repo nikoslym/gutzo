@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { primaryButton, Screen, Wordmark } from "@/components/screen";
+import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 
 const beats = [
   {
@@ -32,6 +32,9 @@ export default function Home() {
         </p>
         <Link href="/day" className={`${primaryButton} mt-5 w-full`}>
           Start today&apos;s quizzes
+        </Link>
+        <Link href="/practice" className={`${secondaryButton} mt-3 w-full`}>
+          Practice
         </Link>
       </section>
       <h2 className="display mt-8 text-2xl leading-none font-medium">How it works</h2>

@@ -26,11 +26,13 @@ export function DayResults({
   challenges,
   scores,
   onReplay,
+  practice = false,
 }: {
   dateKey: string;
   challenges: PublicChallenge[];
   scores: number[];
   onReplay: () => void;
+  practice?: boolean;
 }) {
   const total = dailyScore([scores[0], scores[1], scores[2]]);
   const types = challenges.map((challenge) => challenge.type);
@@ -54,8 +56,9 @@ export function DayResults({
         score: total,
         betterThanPercent: standing.betterThanPercent,
         rounds,
+        practice,
       }),
-    [dateKey, total, standing.betterThanPercent, rounds],
+    [dateKey, total, standing.betterThanPercent, rounds, practice],
   );
 
   const [copied, setCopied] = useState(false);
@@ -69,8 +72,9 @@ export function DayResults({
       score: total,
       betterThanPercent: standing.betterThanPercent,
       rounds,
+      practice,
     }),
-    [dateKey, total, standing.betterThanPercent, rounds],
+    [dateKey, total, standing.betterThanPercent, rounds, practice],
   );
 
   useEffect(() => {
@@ -138,13 +142,25 @@ export function DayResults({
   return (
     <Screen>
       <Wordmark size="compact" />
-      <p className="mt-6 text-sm font-medium text-moss">{dateKey}</p>
-      <h1 className="display mt-2 text-4xl leading-none font-medium">Daily score</h1>
+      <p className="mt-6 text-sm font-medium text-moss">
+        {practice ? "Practice" : dateKey}
+      </p>
+      <h1 className="display mt-2 text-4xl leading-none font-medium">
+        {practice ? "Practice score" : "Daily score"}
+      </h1>
       <p className="display reveal-pop mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">
         {total}
       </p>
       <div className="panel mt-6 border border-line px-3 py-4">
-        <ScoreCurve standing={standing} score={total} />
+        <ScoreCurve
+          standing={standing}
+          score={total}
+          caption={
+            practice
+              ? "Practice only · not counted for today"
+              : undefined
+          }
+        />
       </div>
       <ol className="mt-5 grid gap-2">
         {challenges.map((challenge, round) => (
@@ -187,8 +203,8 @@ export function DayResults({
         <button type="button" className={primaryButton} onClick={onReplay}>
           Play again
         </button>
-        <Link href="/" className={secondaryButton}>
-          Home
+        <Link href={practice ? "/practice" : "/"} className={secondaryButton}>
+          {practice ? "Practice bank" : "Home"}
         </Link>
       </div>
     </Screen>

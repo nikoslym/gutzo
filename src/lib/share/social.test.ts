@@ -27,6 +27,19 @@ describe("daily share text", () => {
     assert.match(text, new RegExp(GUTZO_SITE_URL));
   });
 
+  it("marks practice shares as practice", () => {
+    const text = buildDailyShareText({
+      dateKey: "2026-12-18",
+      score: 70,
+      betterThanPercent: 55,
+      rounds: [{ title: "Time estimation", score: 70 }],
+      practice: true,
+    });
+    assert.match(text, /Gutzo practice/);
+    assert.match(text, /Practice \(not counted for today\)/);
+    assert.equal(text.includes("Better than"), false);
+  });
+
   it("builds X and Facebook intent URLs", () => {
     const text = "Gutzo 90";
     assert.equal(
