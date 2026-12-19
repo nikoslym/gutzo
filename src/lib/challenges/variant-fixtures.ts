@@ -533,6 +533,7 @@ function predictFixture(options: {
 const PREDICT_VARIANTS: Fixture[] = [
   predictFixture({
     id: "predict-two-pegs",
+    version: 4,
     prompt: "Two pegs stand in the way. Mark exactly where the ball will land.",
     physics: withAutoPause({
       ...BOARD,
@@ -540,8 +541,9 @@ const PREDICT_VARIANTS: Fixture[] = [
       y0: 36,
       vx: 170,
       vy: -80,
+      // Earlier peg layout kicked past the right edge (x≈450 on a 320 board).
       pegs: [
-        { x: 140, y: 130, r: 14 },
+        { x: 110, y: 100, r: 14 },
         { x: 200, y: 160, r: 14 },
       ],
       bins: PREDICT_BINS,

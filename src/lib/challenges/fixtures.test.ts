@@ -156,6 +156,33 @@ describe("public challenges", () => {
     assert.ok(Math.abs(landingX({ ...twoPegs, pegs: [twoPegs.pegs[1]!] }) - together) > 15);
   });
 
+  it("keeps every predict landing inside the slider range", () => {
+    const fixtures = [
+      ...listPublicChallenges().map((challenge) => getFixture(challenge.id)!),
+      ...listPracticeFixtures(),
+    ];
+    const seen = new Set<string>();
+    for (const fixture of fixtures) {
+      if (fixture.type !== "predict" || !fixture.physics) continue;
+      if (seen.has(fixture.id)) continue;
+      seen.add(fixture.id);
+      const physics = fixture.physics;
+      const x = landingX(physics);
+      assert.ok(hasLanded(physics), fixture.id);
+      assert.ok(
+        x >= 0 && x <= physics.width,
+        `${fixture.id} lands at ${x} outside 0…${physics.width}`,
+      );
+      if (fixture.answer.kind === "number") {
+        assert.equal(fixture.answer.value, x, fixture.id);
+        assert.ok(fixture.answer.value >= 0 && fixture.answer.value <= physics.width, fixture.id);
+      }
+      const pub = toPublic(fixture);
+      if (pub.interaction.kind !== "predict") throw new Error(fixture.id);
+      assert.equal(pub.interaction.max, physics.width, fixture.id);
+    }
+  });
+
   it("scores predict landings by distance along the floor", () => {
     const five = getFixture("predict-five-far")!;
     assert.equal(five.answer.kind, "number");
