@@ -205,12 +205,12 @@ export function predictInteraction(config: PredictConfig): PublicInteraction {
   };
 }
 
-/** Where the ball would land if pegs and walls didn't exist — the naive guess. */
+/** Where the ball would land if pegs and walls didn't exist. The naive guess. */
 export function naiveLandingX(config: PredictConfig = PREDICT): number {
   return landingX({ ...config, pegs: [], walls: false });
 }
 
-/** @deprecated Prefer naiveLandingX — kept for older tests. */
+/** @deprecated Prefer naiveLandingX. Kept for older tests. */
 export function naiveBin(config: PredictConfig = PREDICT): PredictBin {
   return binForX(naiveLandingX(config), config);
 }

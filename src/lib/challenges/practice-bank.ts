@@ -968,7 +968,7 @@ const PREDICT: Fixture[] = [
       pegs: [{ x: 60, y: 150, r: 14 }],
       bins: PREDICT_BINS,
     }),
-    "The wall bounce drops it near the center — the peg barely matters.",
+    "The wall bounce drops it near the center. The peg barely matters.",
   ),
   predict(
     "practice-predict-lob-center",
@@ -1059,7 +1059,7 @@ const SIZE: Fixture[] = [
     },
     4.5,
     "38% of the bus (4.5 metres)",
-    "A typical car is about 4.5 metres long — a bit over a third of a 12-metre city bus.",
+    "A typical car is about 4.5 metres long, a bit over a third of a 12-metre city bus.",
   ),
   size(
     "practice-size-pitch-whale",
@@ -1096,7 +1096,7 @@ const SIZE: Fixture[] = [
     },
     3,
     "55% of the giraffe (3 metres)",
-    "A city bus is about 3 metres tall — a little over halfway up a tall giraffe.",
+    "A city bus is about 3 metres tall, a little over halfway up a tall giraffe.",
   ),
   size(
     "practice-size-statue-tower",
@@ -1158,7 +1158,7 @@ const TEXT: Fixture[] = [
     { floor: 1, tolerance: 0.5 },
     9.2,
     "About 9.2 million km²",
-    "The Sahara covers roughly 9.2 million square kilometres — about the size of China or the United States.",
+    "The Sahara covers roughly 9.2 million square kilometres, about the size of China or the United States.",
   ),
   numerical(
     "practice-numerical-olympic-pool",
@@ -1178,7 +1178,7 @@ const TEXT: Fixture[] = [
     { floor: 1, tolerance: 0.5 },
     9.5,
     "About 9.5 trillion kilometres",
-    "A light-year is roughly 9.5 trillion kilometres — the distance light travels in a year.",
+    "A light-year is roughly 9.5 trillion kilometres, the distance light travels in a year.",
   ),
   numerical(
     "practice-numerical-chess",
@@ -1212,7 +1212,7 @@ const TEXT: Fixture[] = [
     "Roughly what percentage of fish species live in salt water?",
     58,
     25,
-    "A bit over half of known fish species — around 58% — live in salt water.",
+    "A bit over half of known fish species, around 58%, live in salt water.",
   ),
   percentage(
     "practice-percentage-gold-jewelry",

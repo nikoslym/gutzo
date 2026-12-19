@@ -27,7 +27,7 @@ export function GuessSlider({
     <label className="grid gap-3">
       <span className="flex items-baseline justify-between gap-3">
         <span className="text-sm text-ink/70">Your estimate</span>
-        <span className="text-3xl font-semibold tabular-nums">{value === null ? "—" : text(value)}</span>
+        <span className="text-3xl font-semibold tabular-nums">{value === null ? "…" : text(value)}</span>
       </span>
       <input
         type="range"

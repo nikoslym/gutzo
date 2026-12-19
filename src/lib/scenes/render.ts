@@ -13,7 +13,7 @@ export type RenderOptions = {
   still?: boolean;
 };
 
-/** How the time-crossing dot travels — not only duration. */
+/** How the time-crossing dot travels, not only duration. */
 export type TimeMotion = "steady" | "ease" | "pause" | "surge" | "bounce" | "zigzag";
 
 export type DotLayout = "scatter" | "clusters" | "grid" | "ring";

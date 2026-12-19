@@ -232,7 +232,7 @@ describe("public challenges", () => {
       const share = Math.min(a, b) / Math.max(a, b);
       assert.ok(
         share >= 0.055,
-        `${fixture.id} smaller item is only ${(share * 100).toFixed(1)}% of the larger — need ≥5.5%`,
+        `${fixture.id} smaller item is only ${(share * 100).toFixed(1)}% of the larger. Need ≥5.5%`,
       );
     }
   });

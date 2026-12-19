@@ -437,7 +437,7 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: { kind: "duration", min: 0, max: 12, step: 0.1 },
     scoring: { method: "relative", floor: 1, tolerance: 0.25 },
     answer: { kind: "number", value: 4.2, display: "4.2 seconds" },
-    fact: "The bouncing dot still took 4.2 seconds — path shape doesn't change the clock.",
+    fact: "The bouncing dot still took 4.2 seconds. Path shape doesn't change the clock.",
     scene: { kind: "time", durationMs: 4_200, motion: "bounce" },
     sceneAlt: "A bouncing dot crossing a track",
   },
@@ -764,7 +764,7 @@ export function listFixtures(): readonly Fixture[] {
   return FIXTURES;
 }
 
-/** Every quiz that is not in the curated daily run — practice bank only. */
+/** Every quiz that is not in the curated daily run. Practice bank only. */
 export function listPracticeFixtures(): Fixture[] {
   const daily = new Set<string>(DAY_LINEUPS.flatMap((day) => [...day]));
   return FIXTURES.filter((fixture) => !daily.has(fixture.id));

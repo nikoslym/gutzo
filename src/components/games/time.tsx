@@ -11,7 +11,7 @@ export function TimeGame({ challenge, phase, onDraft }: GameProps) {
     <div className="grid gap-4">
       <SceneFrame src={challenge.sceneUrl} alt={challenge.sceneAlt ?? ""} />
       {phase === "exposure" ? (
-        <p className="text-sm text-ink/70">Watch the whole crossing — speed and path can change.</p>
+        <p className="text-sm text-ink/70">Watch the whole crossing. Speed and path can change.</p>
       ) : null}
       {phase === "answer" ? (
         <GuessSlider
