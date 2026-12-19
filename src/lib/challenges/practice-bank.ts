@@ -201,7 +201,7 @@ function spatial(
   const display = `${value.toLocaleString("en-US")} ${unit}`;
   return {
     id,
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt,
@@ -667,7 +667,8 @@ const SPATIAL: Fixture[] = [
     "practice-spatial-desk-a",
     "How far apart are the two marks? The green ruler is 15 cm.",
     "centimetres",
-    { kind: "spatial", leftX: 70, rightX: 290, railX1: 40, railX2: 130, railMeters: 15, railLabel: "15 cm" },
+    // Rail sits in the clear gap between the marks so the "15 cm" label stays readable.
+    { kind: "spatial", leftX: 70, rightX: 290, railX1: 110, railX2: 200, railMeters: 15, railLabel: "15 cm" },
     {
       max: 80,
       step: 1,

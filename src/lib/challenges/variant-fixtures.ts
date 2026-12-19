@@ -391,7 +391,7 @@ function spatialFixture(options: {
   const display = `${value.toLocaleString("en-US")} ${options.unit}`;
   return {
     id: options.id,
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: options.prompt,
@@ -487,7 +487,7 @@ const SPATIAL_VARIANTS: Fixture[] = [
     id: "spatial-desk",
     prompt: "How far apart are the two marks? The green ruler is 30 cm.",
     unit: "centimetres",
-    scene: { kind: "spatial", leftX: 64, rightX: 306, railX1: 40, railX2: 150, railMeters: 30, railLabel: "30 cm" },
+    scene: { kind: "spatial", leftX: 64, rightX: 306, railX1: 120, railX2: 230, railMeters: 30, railLabel: "30 cm" },
     max: 150,
     step: 1,
     floor: 6,

@@ -488,7 +488,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-posts",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 10 metres.",
@@ -507,7 +507,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-wide",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 8 metres.",
@@ -526,7 +526,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-close",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 12 metres.",
@@ -730,7 +730,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-practice",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 9 metres.",
@@ -796,7 +796,8 @@ export function toPublic(fixture: Fixture): PublicChallenge {
     timer: fixture.timer,
     interaction,
     sceneUrl: fixture.scene
-      ? `/api/challenges/${fixture.id}/scene?v=${fixture.version}`
+      ? // SCENE_REV bumps when spatial/etc. SVG drawing changes without a fixture edit.
+        `/api/challenges/${fixture.id}/scene?v=${fixture.version}.s3`
       : undefined,
     sceneAlt: fixture.sceneAlt,
   };
