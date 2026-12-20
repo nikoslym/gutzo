@@ -2,20 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { StatTile, TypeStatsList } from "@/components/stat-tiles";
 import { secondaryButton, Screen, Wordmark } from "@/components/screen";
-import { GAME_LABELS } from "@/lib/challenges/types";
 import { computePlayerStats } from "@/lib/stats/compute";
 import { athensDateKey } from "@/lib/stats/dates";
 import type { PlayerStats } from "@/lib/stats/types";
-
-function StatTile({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="panel border border-line px-3 py-3">
-      <p className="display text-2xl leading-none font-semibold tabular-nums text-coral">{value}</p>
-      <p className="mt-1.5 text-xs font-medium text-ink/55">{label}</p>
-    </div>
-  );
-}
 
 export function StatsPanel() {
   const [stats, setStats] = useState<PlayerStats | null>(null);
@@ -60,38 +51,9 @@ export function StatsPanel() {
             />
           </div>
 
-          {stats.byType.length > 0 ? (
-            <section className="panel mt-6 border border-line p-4">
-              <h2 className="text-xs font-semibold tracking-[0.16em] text-ink/50 uppercase">
-                By quiz type
-              </h2>
-              <ul className="mt-3 grid gap-3">
-                {stats.byType.map((row) => (
-                  <li key={row.type} className="grid gap-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-semibold leading-5">
-                        {GAME_LABELS[row.type]}
-                      </span>
-                      <span className="shrink-0 text-xs tabular-nums text-ink/55">
-                        {row.plays} play{row.plays === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-line/80">
-                        <div
-                          className="h-full rounded-full bg-coral"
-                          style={{ width: `${Math.min(100, row.average)}%` }}
-                        />
-                      </div>
-                      <span className="w-24 shrink-0 text-right text-sm tabular-nums text-ink/80">
-                        avg {row.average} · best {row.best}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+          <div className="mt-6">
+            <TypeStatsList rows={stats.byType} />
+          </div>
 
           {stats.practiceRounds > 0 ? (
             <p className="mt-4 text-sm text-ink/60">

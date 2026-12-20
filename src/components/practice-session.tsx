@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PlayRound } from "@/components/play-round";
+import { StatTile, TypeStatsList } from "@/components/stat-tiles";
 import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
-import { sessionAverage, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+import { computeSessionStats, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
 import { savePracticeRound } from "@/lib/stats/storage";
 
 type RoundRecord = {
@@ -36,19 +37,32 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
   }, [pool]);
 
   if (done) {
-    const total = sessionTotal(records.map((record) => record.score));
-    const average = sessionAverage(records.map((record) => record.score));
+    const session = computeSessionStats(
+      records.map((record) => ({ type: record.challenge.type, score: record.score })),
+    );
     return (
       <Screen>
         <Wordmark size="compact" />
         <p className="mt-6 text-sm font-medium text-moss">Practice</p>
         <h1 className="display mt-2 text-4xl leading-none font-medium">Session summary</h1>
         <p className="display reveal-pop mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">
-          {total}
+          {session.total}
         </p>
         <p className="mt-2 text-ink/70">
-          {records.length} quiz{records.length === 1 ? "" : "zes"} · average {average}
+          {session.quizzes} quiz{session.quizzes === 1 ? "" : "zes"} · average {session.average}
         </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <StatTile value={String(session.quizzes)} label="Quizzes played" />
+          <StatTile value={String(session.average)} label="Average score" />
+          <StatTile value={String(session.best)} label="Best round" />
+          <StatTile value={String(session.perfectRounds)} label="Perfect rounds" />
+        </div>
+
+        <div className="mt-6">
+          <TypeStatsList rows={session.byType} />
+        </div>
+
         <ol className="mt-6 grid gap-2">
           {records.map((record, index) => (
             <li
@@ -78,7 +92,7 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
             New session
           </button>
           <Link href="/stats" className={secondaryButton}>
-            Stats
+            All stats
           </Link>
           <Link href="/" className={secondaryButton}>
             Home

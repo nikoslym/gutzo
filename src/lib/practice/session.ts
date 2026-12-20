@@ -1,4 +1,5 @@
-import type { PublicChallenge } from "@/lib/challenges/types";
+import { GAME_TYPES, type GameType, type PublicChallenge } from "@/lib/challenges/types";
+import type { TypeStats } from "@/lib/stats/types";
 
 /** Shuffle a copy with Fisher–Yates. */
 export function shuffleChallenges(
@@ -42,4 +43,49 @@ export function sessionTotal(scores: readonly number[]): number {
 export function sessionAverage(scores: readonly number[]): number {
   if (scores.length === 0) return 0;
   return Math.round(sessionTotal(scores) / scores.length);
+}
+
+export type SessionRound = {
+  type: GameType;
+  score: number;
+};
+
+export type SessionStats = {
+  quizzes: number;
+  total: number;
+  average: number;
+  best: number;
+  perfectRounds: number;
+  byType: TypeStats[];
+};
+
+/** Summarise one practice session for the end screen. */
+export function computeSessionStats(rounds: readonly SessionRound[]): SessionStats {
+  const scores = rounds.map((round) => round.score);
+  const buckets = new Map<GameType, number[]>();
+  for (const round of rounds) {
+    const list = buckets.get(round.type) ?? [];
+    list.push(round.score);
+    buckets.set(round.type, list);
+  }
+  const byType = GAME_TYPES.map((type) => {
+    const list = buckets.get(type) ?? [];
+    if (list.length === 0) return null;
+    const sum = list.reduce((a, b) => a + b, 0);
+    return {
+      type,
+      plays: list.length,
+      average: Math.round(sum / list.length),
+      best: Math.max(...list),
+    };
+  }).filter((row): row is TypeStats => row !== null);
+
+  return {
+    quizzes: rounds.length,
+    total: sessionTotal(scores),
+    average: sessionAverage(scores),
+    best: scores.length === 0 ? 0 : Math.max(...scores),
+    perfectRounds: scores.filter((score) => score >= 100).length,
+    byType,
+  };
 }
