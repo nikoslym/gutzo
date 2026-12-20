@@ -299,7 +299,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-colors",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -307,10 +307,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -342,7 +342,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-red",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -350,10 +350,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -385,7 +385,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-yellow",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -393,10 +393,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -672,7 +672,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-green",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -680,10 +680,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },

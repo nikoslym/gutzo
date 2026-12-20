@@ -222,16 +222,23 @@ const WHICH_SIDE_VARIANTS: Fixture[] = [
 ];
 
 const COLOR_CHOICES = [
-  { id: "blue", label: "Blue" },
-  { id: "red", label: "Red" },
-  { id: "yellow", label: "Yellow" },
-  { id: "green", label: "Green" },
+  { id: "blue", label: "Blue", swatch: BLUE },
+  { id: "red", label: "Red", swatch: RED },
+  { id: "yellow", label: "Yellow", swatch: YELLOW },
+  { id: "green", label: "Green", swatch: GREEN },
 ];
 
 const NAVY = "#1f3a8a";
 const SKY = "#4f8ff0";
 const FOREST = "#1f5c3a";
 const LEAF = "#5fae4f";
+
+const SHADE_CHOICES = [
+  { id: "navy", label: "Navy", swatch: NAVY },
+  { id: "sky", label: "Sky blue", swatch: SKY },
+  { id: "forest", label: "Forest green", swatch: FOREST },
+  { id: "leaf", label: "Leaf green", swatch: LEAF },
+];
 
 const MEMORY_VARIANTS: Fixture[] = [
   {
@@ -308,12 +315,12 @@ const MEMORY_VARIANTS: Fixture[] = [
   },
   {
     id: "visual-memory-flash",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Across both flashes, which color appeared most often?",
     timer: { exposureMs: 3_600, answerMs: 8_000 },
-    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    interaction: { kind: "choice", choices: [...COLOR_CHOICES] },
     scoring: { method: "binary" },
     answer: { kind: "choice", id: "blue", display: "Blue" },
     fact: "Red led the first flash, but blue took over in the second: six blue overall against five red, three green, and two yellow.",
@@ -338,19 +345,14 @@ const MEMORY_VARIANTS: Fixture[] = [
   },
   {
     id: "visual-memory-shades",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which shade appeared most often?",
     timer: { exposureMs: 3_600, answerMs: 8_000 },
     interaction: {
       kind: "choice",
-      choices: [
-        { id: "navy", label: "Navy" },
-        { id: "sky", label: "Sky blue" },
-        { id: "forest", label: "Forest green" },
-        { id: "leaf", label: "Leaf green" },
-      ],
+      choices: [...SHADE_CHOICES],
     },
     scoring: { method: "binary" },
     answer: { kind: "choice", id: "forest", display: "Forest green" },

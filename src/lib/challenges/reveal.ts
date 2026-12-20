@@ -60,12 +60,20 @@ function describeDelta(delta: number, unit: string): string | undefined {
   return `${magnitude} ${unit} ${delta < 0 ? "low" : "high"}`.trim();
 }
 
+function choiceSwatch(fixture: Fixture, id: string | undefined): string | undefined {
+  if (!id || fixture.interaction.kind !== "choice") return undefined;
+  return fixture.interaction.choices.find((choice) => choice.id === id)?.swatch;
+}
+
 export function buildReveal(fixture: Fixture, submission: PlayerAnswer): Reveal {
   const { score, delta } = officialScore(fixture.scoring, correctValue(fixture), submission);
+  const correctId = fixture.answer.kind === "choice" ? fixture.answer.id : undefined;
   const reveal: Reveal = {
     score,
     playerLabel: playerLabel(fixture, submission),
     correctLabel: fixture.answer.display,
+    playerSwatch: submission.kind === "choice" ? choiceSwatch(fixture, submission.id) : undefined,
+    correctSwatch: choiceSwatch(fixture, correctId),
     fact: fixture.fact,
   };
 

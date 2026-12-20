@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GameBoard } from "@/components/games/board";
+import { ColorSwatch } from "@/components/games/controls";
 import type { RoundPhase } from "@/components/games/types";
 import { primaryButton, secondaryButton } from "@/components/screen";
 import type { PlayerAnswer, PublicChallenge, Reveal } from "@/lib/challenges/types";
@@ -236,13 +237,15 @@ export function PlayRound({
         <section className="panel reveal-pop grid gap-3 p-5">
           <p className="text-sm text-ink/60">Round score</p>
           <p className="display text-6xl leading-none font-semibold tabular-nums text-coral">{reveal.score}</p>
-          <p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-ink/60">You · </span>
-            {reveal.playerLabel}
+            {reveal.playerSwatch ? <ColorSwatch color={reveal.playerSwatch} /> : null}
+            <span>{reveal.playerLabel}</span>
           </p>
-          <p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-ink/60">Answer · </span>
-            {reveal.correctLabel}
+            {reveal.correctSwatch ? <ColorSwatch color={reveal.correctSwatch} /> : null}
+            <span>{reveal.correctLabel}</span>
           </p>
           {reveal.deltaLabel ? <p className="text-sm text-ink/70">{reveal.deltaLabel}</p> : null}
           <p className="text-sm leading-6">{reveal.fact}</p>

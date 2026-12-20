@@ -32,6 +32,8 @@ export type TimerConfig = {
 export type Choice = {
   id: string;
   label: string;
+  /** Optional hex (or CSS) colour shown beside the label on colour/shade quizzes. */
+  swatch?: string;
 };
 
 export type Keyframe = {
@@ -153,6 +155,10 @@ export type Reveal = {
   score: number;
   playerLabel: string;
   correctLabel: string;
+  /** Colour chip for the player's choice, when the round used swatches. */
+  playerSwatch?: string;
+  /** Colour chip for the correct choice, when the round used swatches. */
+  correctSwatch?: string;
   delta?: number;
   deltaLabel?: string;
   fact: string;
