@@ -6,6 +6,7 @@ import { PlayRound } from "@/components/play-round";
 import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { sessionAverage, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+import { savePracticeRound } from "@/lib/stats/storage";
 
 type RoundRecord = {
   challenge: PublicChallenge;
@@ -76,6 +77,9 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
           >
             New session
           </button>
+          <Link href="/stats" className={secondaryButton}>
+            Stats
+          </Link>
           <Link href="/" className={secondaryButton}>
             Home
           </Link>
@@ -93,6 +97,11 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
   const runningTotal = sessionTotal(records.map((record) => record.score));
 
   function advance(score: number, end: boolean) {
+    savePracticeRound({
+      type: active.current.type,
+      score,
+      challengeId: active.current.id,
+    });
     const nextRecords = [...records, { challenge: active.current, score }];
     setRecords(nextRecords);
     if (end) {

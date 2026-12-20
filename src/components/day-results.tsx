@@ -20,6 +20,7 @@ import {
   supportsAndroidShareIntents,
   xIntentUrl,
 } from "@/lib/share/social";
+import { saveDailyResult } from "@/lib/stats/storage";
 
 export function DayResults({
   dateKey,
@@ -40,6 +41,19 @@ export function DayResults({
     () => standingForScore(total, types, dateKey),
     [total, types, dateKey],
   );
+
+  useEffect(() => {
+    saveDailyResult({
+      dateKey,
+      total,
+      practice,
+      rounds: challenges.map((challenge, index) => ({
+        type: challenge.type,
+        score: scores[index] ?? 0,
+        challengeId: challenge.id,
+      })),
+    });
+  }, [dateKey, total, practice, challenges, scores]);
   const rounds = useMemo(
     () =>
       challenges.map((challenge, index) => ({
@@ -203,6 +217,9 @@ export function DayResults({
         <button type="button" className={primaryButton} onClick={onReplay}>
           Play again
         </button>
+        <Link href="/stats" className={secondaryButton}>
+          Stats
+        </Link>
         <Link href={practice ? "/practice" : "/"} className={secondaryButton}>
           {practice ? "Practice bank" : "Home"}
         </Link>
