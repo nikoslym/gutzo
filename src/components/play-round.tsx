@@ -171,7 +171,7 @@ export function PlayRound({
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
       <header className="grid gap-3">
-        <div className="flex items-center justify-between pl-9 text-sm">
+        <div className="flex items-center justify-between pr-9 text-sm">
           <Link href="/" className="mark text-ink transition hover:text-coral">
             Gutzo
           </Link>
