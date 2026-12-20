@@ -36,9 +36,6 @@ export default function Home() {
         <Link href="/practice" className={`${secondaryButton} mt-3 w-full`}>
           Practice
         </Link>
-        <Link href="/stats" className={`${secondaryButton} mt-3 w-full`}>
-          Your stats
-        </Link>
       </section>
       <h2 className="display mt-8 text-2xl leading-none font-medium">How it works</h2>
       <ol className="mt-4 grid gap-4">
@@ -56,6 +53,9 @@ export default function Home() {
           </li>
         ))}
       </ol>
+      <Link href="/stats" className={`${secondaryButton} mt-8 w-full`}>
+        Your stats
+      </Link>
     </Screen>
   );
 }
