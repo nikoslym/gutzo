@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { secondaryButton, Screen, Wordmark } from "@/components/screen";
 import { GAME_LABELS } from "@/lib/challenges/types";
 import { computePlayerStats } from "@/lib/stats/compute";
@@ -17,8 +17,12 @@ function StatTile({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function StatsPanel({ stats }: { stats?: PlayerStats }) {
-  const resolved = useMemo(() => stats ?? computePlayerStats(athensDateKey()), [stats]);
+export function StatsPanel() {
+  const [stats, setStats] = useState<PlayerStats | null>(null);
+
+  useEffect(() => {
+    setStats(computePlayerStats(athensDateKey()));
+  }, []);
 
   return (
     <Screen>
@@ -34,35 +38,35 @@ export function StatsPanel({ stats }: { stats?: PlayerStats }) {
         Saved on this device for now. Sign-in and sync come later.
       </p>
 
-      {resolved.daysPlayed === 0 && resolved.practiceRounds === 0 ? (
+      {stats === null ? (
+        <p className="mt-6 text-ink/60">Loading…</p>
+      ) : stats.daysPlayed === 0 && stats.practiceRounds === 0 ? (
         <p className="panel mt-6 border border-line px-4 py-6 text-center text-sm text-ink/65">
           Finish today&apos;s quizzes or a practice round to fill this in.
         </p>
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <StatTile value={String(resolved.currentStreak)} label="Current streak" />
-            <StatTile value={String(resolved.longestStreak)} label="Longest streak" />
-            <StatTile value={String(resolved.personalBest)} label="Best daily score" />
-            <StatTile value={String(resolved.averageDaily)} label="Average daily" />
-            <StatTile value={String(resolved.daysPlayed)} label="Days played" />
-            <StatTile value={String(resolved.perfectRounds)} label="Perfect rounds" />
-            <StatTile value={String(resolved.roundsPlayed)} label="Quizzes played" />
+            <StatTile value={String(stats.currentStreak)} label="Current streak" />
+            <StatTile value={String(stats.longestStreak)} label="Longest streak" />
+            <StatTile value={String(stats.personalBest)} label="Best daily score" />
+            <StatTile value={String(stats.averageDaily)} label="Average daily" />
+            <StatTile value={String(stats.daysPlayed)} label="Days played" />
+            <StatTile value={String(stats.perfectRounds)} label="Perfect rounds" />
+            <StatTile value={String(stats.roundsPlayed)} label="Quizzes played" />
             <StatTile
-              value={
-                resolved.lastSevenAverage === null ? "…" : String(resolved.lastSevenAverage)
-              }
+              value={stats.lastSevenAverage === null ? "…" : String(stats.lastSevenAverage)}
               label="Last 7 days avg"
             />
           </div>
 
-          {resolved.byType.length > 0 ? (
+          {stats.byType.length > 0 ? (
             <section className="panel mt-6 border border-line p-4">
               <h2 className="text-xs font-semibold tracking-[0.16em] text-ink/50 uppercase">
                 By quiz type
               </h2>
               <ul className="mt-3 grid gap-3">
-                {resolved.byType.map((row) => (
+                {stats.byType.map((row) => (
                   <li key={row.type} className="grid gap-1">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-sm font-semibold leading-5">
@@ -89,10 +93,10 @@ export function StatsPanel({ stats }: { stats?: PlayerStats }) {
             </section>
           ) : null}
 
-          {resolved.practiceRounds > 0 ? (
+          {stats.practiceRounds > 0 ? (
             <p className="mt-4 text-sm text-ink/60">
-              Includes {resolved.practiceRounds} practice quiz
-              {resolved.practiceRounds === 1 ? "" : "zes"} in the type averages.
+              Includes {stats.practiceRounds} practice quiz
+              {stats.practiceRounds === 1 ? "" : "zes"} in the type averages.
             </p>
           ) : null}
         </>
