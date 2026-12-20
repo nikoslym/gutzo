@@ -69,7 +69,7 @@ export function StatsPanel() {
       )}
 
       <Link href="/day" className={`${secondaryButton} mt-8 w-full`}>
-        Play today
+        Play today&apos;s quizzes
       </Link>
     </Screen>
   );
