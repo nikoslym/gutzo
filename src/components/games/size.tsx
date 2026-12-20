@@ -50,6 +50,28 @@ function Bus() {
   );
 }
 
+/** Upright side profile for height comparisons (length bus looks wrong when scaled by height). */
+function BusTall() {
+  return (
+    <svg viewBox="0 0 100 160" className={TALL} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+      <path
+        fill="#ef5d3a"
+        d="M18 28c0-10 8-18 20-18h36c14 0 22 10 22 22v88H18V28Z"
+      />
+      <rect x="28" y="24" width="18" height="22" rx="3" fill="#fffaf3" />
+      <rect x="52" y="24" width="18" height="22" rx="3" fill="#fffaf3" />
+      <rect x="28" y="54" width="18" height="18" rx="2" fill="#fffaf3" />
+      <rect x="52" y="54" width="18" height="18" rx="2" fill="#fffaf3" />
+      <rect x="28" y="80" width="18" height="18" rx="2" fill="#fffaf3" />
+      <rect x="52" y="80" width="18" height="18" rx="2" fill="#fffaf3" />
+      <circle cx="36" cy="132" r="14" fill="#1a1714" />
+      <circle cx="72" cy="132" r="14" fill="#1a1714" />
+      <circle cx="36" cy="132" r="5" fill="#f4efe6" />
+      <circle cx="72" cy="132" r="5" fill="#f4efe6" />
+    </svg>
+  );
+}
+
 function Pitch() {
   return (
     <svg viewBox="0 0 240 80" className={WIDE} aria-hidden="true">
@@ -65,13 +87,32 @@ function Pitch() {
 
 function Giraffe() {
   return (
-    <svg viewBox="0 6 80 174" className={TALL} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-      <path fill="#e6b325" d="M44 6h12l2 14-6 4v96h18l4 60h-8l-4-40h-6l-2 40h-8l-2-40H30l-4 40h-8l2-50c-4-8-4-16 2-20h22V24l-4-4Z" />
-      <circle cx="50" cy="12" r="2" fill="#1a1714" />
-      <circle cx="40" cy="140" r="5" fill="#a06a1c" />
-      <circle cx="56" cy="134" r="4" fill="#a06a1c" />
-      <circle cx="50" cy="70" r="3" fill="#a06a1c" />
-      <circle cx="54" cy="96" r="3" fill="#a06a1c" />
+    <svg viewBox="0 0 90 200" className={TALL} aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+      {/* legs */}
+      <path fill="#d9a21f" d="M34 118h8v70h-9Zm16 0h8v70h-9Zm-22 8h7v62h-8Zm38 4h7v58h-8Z" />
+      {/* body */}
+      <ellipse cx="46" cy="108" rx="28" ry="22" fill="#e6b325" />
+      {/* neck */}
+      <path fill="#e6b325" d="M48 20c6 0 10 4 11 14 2 22 2 44-1 66h-14c1-22 2-44 0-64-1-8 0-14 4-16Z" />
+      {/* head */}
+      <ellipse cx="58" cy="18" rx="14" ry="10" fill="#e6b325" />
+      <ellipse cx="68" cy="20" rx="8" ry="5" fill="#e6b325" />
+      {/* ossicones + ear */}
+      <rect x="50" y="4" width="3" height="12" rx="1.5" fill="#a06a1c" />
+      <rect x="58" y="2" width="3" height="12" rx="1.5" fill="#a06a1c" />
+      <circle cx="51.5" cy="4" r="2.5" fill="#a06a1c" />
+      <circle cx="59.5" cy="2" r="2.5" fill="#a06a1c" />
+      <path fill="#e6b325" d="M44 14c-6-2-10 2-8 8 4-2 6-4 8-8Z" />
+      <circle cx="62" cy="16" r="1.6" fill="#1a1714" />
+      {/* spots */}
+      <circle cx="40" cy="100" r="4" fill="#a06a1c" />
+      <circle cx="54" cy="112" r="3.5" fill="#a06a1c" />
+      <circle cx="48" cy="52" r="3" fill="#a06a1c" />
+      <circle cx="52" cy="74" r="2.8" fill="#a06a1c" />
+      <circle cx="46" cy="90" r="2.4" fill="#a06a1c" />
+      <circle cx="36" cy="116" r="2.2" fill="#a06a1c" />
+      {/* tail */}
+      <path fill="#a06a1c" d="M20 100c-8 6-10 18-6 22 2-6 6-12 10-16Z" />
     </svg>
   );
 }
@@ -124,23 +165,26 @@ function iconFor(icon: SizeIcon | undefined, label: string): SizeIcon {
   return label.toLowerCase().includes("bus") ? "bus" : "car";
 }
 
+function renderIcon(icon: SizeIcon, axis: "length" | "height"): ReactNode {
+  if (axis === "height" && icon === "bus") return <BusTall />;
+  return ICONS[icon]();
+}
+
 function ScaleRow({ ratio, label, icon }: { ratio: number; label: string; icon: SizeIcon }) {
-  const Icon = ICONS[icon];
   return (
     <figure className="grid gap-1" style={{ width: `${ratio * 100}%` }}>
-      <Icon />
+      {renderIcon(icon, "length")}
       <figcaption className="truncate text-xs text-ink/60">{label}</figcaption>
     </figure>
   );
 }
 
 function ScaleColumn({ ratio, label, icon }: { ratio: number; label: string; icon: SizeIcon }) {
-  const Icon = ICONS[icon];
   return (
     <figure className="flex h-full min-w-0 flex-1 flex-col gap-1">
       <div className="flex min-h-0 flex-1 items-end justify-center">
         <div className="flex w-full justify-center" style={{ height: `${ratio * 100}%` }}>
-          <Icon />
+          {renderIcon(icon, "height")}
         </div>
       </div>
       <figcaption className="w-full truncate text-center text-xs text-ink/60">{label}</figcaption>

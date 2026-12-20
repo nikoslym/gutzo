@@ -648,7 +648,7 @@ const SIZE_VARIANTS: Fixture[] = [
   },
   {
     id: "size-giraffe-person",
-    version: 1,
+    version: 2,
     type: "size",
     title: "Size estimation",
     prompt: "A giraffe is 5.5 metres tall. Resize the person to their real height beside it.",
