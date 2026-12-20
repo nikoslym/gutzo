@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScoreCurve } from "@/components/score-curve";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { dailyScore } from "@/lib/scoring/score";
 import { standingForScore } from "@/lib/scoring/standing";
@@ -161,7 +162,7 @@ export function DayResults({
 
   return (
     <Screen>
-      <Wordmark size="compact" />
+      <BrandHeader size="compact" />
       <p className="mt-6 text-sm font-medium text-moss">
         {practice ? "Practice" : dateKey}
       </p>

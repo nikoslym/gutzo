@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PlayRound } from "@/components/play-round";
 import { StatTile, TypeStatsList } from "@/components/stat-tiles";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { computeSessionStats, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
 import { playFanfare } from "@/lib/sound/play";
@@ -54,7 +55,7 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
     );
     return (
       <Screen>
-        <Wordmark size="compact" />
+        <BrandHeader size="compact" />
         <p className="mt-6 text-sm font-medium text-moss">Practice</p>
         <h1 className="display mt-2 text-4xl leading-none font-medium">Session summary</h1>
         <p className="display reveal-pop mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">

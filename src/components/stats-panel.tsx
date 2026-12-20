@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SoundToggle } from "@/components/sound-toggle";
 import { StatTile, TypeStatsList } from "@/components/stat-tiles";
 import { secondaryButton, Screen, Wordmark } from "@/components/screen";
 import { computePlayerStats } from "@/lib/stats/compute";
@@ -17,11 +18,14 @@ export function StatsPanel() {
 
   return (
     <Screen>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <Wordmark size="compact" />
-        <Link href="/" className={secondaryButton}>
-          Home
-        </Link>
+        <div className="flex items-center gap-2">
+          <SoundToggle className="-mr-1" />
+          <Link href="/" className={secondaryButton}>
+            Home
+          </Link>
+        </div>
       </div>
       <p className="mt-6 text-sm font-medium text-moss">Your stats</p>
       <h1 className="display mt-2 text-4xl leading-none font-medium">Progress</h1>

@@ -2,7 +2,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PracticeSession } from "@/components/practice-session";
-import { secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { secondaryButton, Screen } from "@/components/screen";
 import { listPracticeFixtures, toPublic } from "@/lib/challenges/fixtures";
 
 export const metadata = {
@@ -24,7 +25,7 @@ async function PracticeSessionLoader() {
   if (pool.length === 0) {
     return (
       <Screen>
-        <Wordmark size="compact" />
+        <BrandHeader size="compact" />
         <h1 className="display mt-6 text-4xl leading-none font-medium">Practice</h1>
         <p className="mt-3 text-ink/70">No practice quizzes are ready yet.</p>
         <Link href="/" className={`${secondaryButton} mt-6 self-start`}>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { GameBoard } from "@/components/games/board";
 import { ColorSwatch } from "@/components/games/controls";
 import type { RoundPhase } from "@/components/games/types";
+import { SoundToggle } from "@/components/sound-toggle";
 import { primaryButton, secondaryButton } from "@/components/screen";
 import type { PlayerAnswer, PublicChallenge, Reveal } from "@/lib/challenges/types";
 import { playLock, playReveal } from "@/lib/sound/play";
@@ -171,14 +172,17 @@ export function PlayRound({
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
       <header className="grid gap-3">
-        <div className="flex items-center justify-between pr-9 text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <Link href="/" className="mark text-ink transition hover:text-coral">
             Gutzo
           </Link>
-          <span className="text-ink/60">
-            {progressLabel ?? `Round ${step} of ${total}`}
-            {sessionTotal !== undefined ? ` · ${sessionTotal}` : ""}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="text-ink/60">
+              {progressLabel ?? `Round ${step} of ${total}`}
+              {sessionTotal !== undefined ? ` · ${sessionTotal}` : ""}
+            </span>
+            <SoundToggle className="-mr-1" />
+          </div>
         </div>
         <p className="text-sm font-medium text-moss">{challenge.title}</p>
         <h1 className="display text-[2.15rem] leading-[1.05] font-medium">{challenge.prompt}</h1>

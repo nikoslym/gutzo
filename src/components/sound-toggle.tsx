@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getSoundEnabled, playTap, setSoundEnabled, unlockSound } from "@/lib/sound/play";
 
-export function SoundToggle() {
+export function SoundToggle({ className = "" }: { className?: string }) {
   const [enabled, setEnabled] = useState(true);
   const [ready, setReady] = useState(false);
 
@@ -20,7 +20,7 @@ export function SoundToggle() {
   return (
     <button
       type="button"
-      className="fixed top-3 right-3 z-50 flex h-9 w-9 items-center justify-center rounded-full text-ink/30 transition hover:bg-card/70 hover:text-ink/55 active:scale-95"
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink/30 transition hover:bg-card/70 hover:text-ink/55 active:scale-95 ${className}`}
       aria-label={enabled ? "Mute sound" : "Unmute sound"}
       aria-pressed={enabled}
       onClick={() => {

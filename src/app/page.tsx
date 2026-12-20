@@ -1,7 +1,8 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 
 const beats = [
   {
@@ -21,7 +22,7 @@ const beats = [
 export default function Home() {
   return (
     <Screen>
-      <Wordmark as="h1" />
+      <BrandHeader as="h1" />
       <section className="panel rise mt-8 border border-line px-5 py-5">
         <p className="text-sm font-medium text-moss">Daily Quizzes</p>
         <Suspense fallback={<p className="mt-1 text-lg font-semibold">&nbsp;</p>}>
