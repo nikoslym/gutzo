@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlayRound } from "@/components/play-round";
 import { StatTile, TypeStatsList } from "@/components/stat-tiles";
 import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { computeSessionStats, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+import { playFanfare } from "@/lib/sound/play";
 import { savePracticeRound } from "@/lib/stats/storage";
 
 type RoundRecord = {
@@ -35,6 +36,17 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
       return { current: picked.challenge, deck: picked.deck };
     });
   }, [pool]);
+
+  const fanfarePlayed = useRef(false);
+  useEffect(() => {
+    if (!done) {
+      fanfarePlayed.current = false;
+      return;
+    }
+    if (fanfarePlayed.current) return;
+    fanfarePlayed.current = true;
+    playFanfare();
+  }, [done]);
 
   if (done) {
     const session = computeSessionStats(

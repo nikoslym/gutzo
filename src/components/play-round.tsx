@@ -7,6 +7,7 @@ import { ColorSwatch } from "@/components/games/controls";
 import type { RoundPhase } from "@/components/games/types";
 import { primaryButton, secondaryButton } from "@/components/screen";
 import type { PlayerAnswer, PublicChallenge, Reveal } from "@/lib/challenges/types";
+import { playLock, playReveal } from "@/lib/sound/play";
 import { phaseAt, remainingMs } from "@/lib/session/phase";
 
 const choiceKinds = new Set(["choice"]);
@@ -76,6 +77,7 @@ export function PlayRound({
           setPhase("error");
           return;
         }
+        playReveal(body.score);
         setReveal(body);
         setPhase("reveal");
       } catch {
@@ -91,6 +93,7 @@ export function PlayRound({
       const token = tokenRef.current;
       if (submitted || !token) return;
       submitted = true;
+      playLock();
       void send(answer, token);
     };
 
@@ -168,7 +171,7 @@ export function PlayRound({
   return (
     <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
       <header className="grid gap-3">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between pl-9 text-sm">
           <Link href="/" className="mark text-ink transition hover:text-coral">
             Gutzo
           </Link>

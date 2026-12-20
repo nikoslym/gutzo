@@ -20,6 +20,7 @@ import {
   supportsAndroidShareIntents,
   xIntentUrl,
 } from "@/lib/share/social";
+import { playFanfare } from "@/lib/sound/play";
 import { saveDailyResult } from "@/lib/stats/storage";
 
 export function DayResults({
@@ -42,6 +43,7 @@ export function DayResults({
     [total, types, dateKey],
   );
 
+  const fanfarePlayed = useRef(false);
   useEffect(() => {
     saveDailyResult({
       dateKey,
@@ -53,6 +55,10 @@ export function DayResults({
         challengeId: challenge.id,
       })),
     });
+    if (!fanfarePlayed.current) {
+      fanfarePlayed.current = true;
+      playFanfare();
+    }
   }, [dateKey, total, practice, challenges, scores]);
   const rounds = useMemo(
     () =>
