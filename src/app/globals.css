@@ -11,10 +11,57 @@
   --font-display: var(--font-fraunces), Georgia, serif;
 }
 
+/* Mobile stays at the browser default; larger monitors get a gentle scale-up. */
+html {
+  font-size: 100%;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 106.25%; /* 17px when the browser base is 16 */
+  }
+}
+
+@media (min-width: 1440px) {
+  html {
+    font-size: 112.5%; /* 18px */
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 118.75%; /* 19px on 2K / large desktops */
+  }
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans), sans-serif;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .app-shell {
+    max-width: 34rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .app-shell {
+    max-width: 38rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  .app-shell {
+    max-width: 42rem;
+  }
 }
 
 body::before {
@@ -51,6 +98,34 @@ body::before {
 
 .brand-compact {
   font-size: 2.6rem;
+}
+
+@media (min-width: 1024px) {
+  .brand-hero {
+    font-size: clamp(5rem, 7vw, 7.2rem);
+  }
+
+  .brand-compact {
+    font-size: 2.85rem;
+  }
+
+  .mark {
+    font-size: 2.25rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .brand-hero {
+    font-size: clamp(5.4rem, 6vw, 7.8rem);
+  }
+
+  .brand-compact {
+    font-size: 3.1rem;
+  }
+
+  .mark {
+    font-size: 2.45rem;
+  }
 }
 
 .brand-name {

@@ -170,7 +170,7 @@ export function PlayRound({
   const canLock = !choiceKinds.has(challenge.interaction.kind);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
+    <div className="app-shell flex min-h-full flex-col gap-6 px-5 py-6 lg:px-6 lg:py-8">
       <header className="grid gap-3">
         <div className="flex items-center justify-between gap-3 text-sm">
           <Link href="/" className="mark text-ink transition hover:text-coral">
