@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScoreCurve } from "@/components/score-curve";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import { dailyScore } from "@/lib/scoring/score";
 import { standingForScore } from "@/lib/scoring/standing";
@@ -20,6 +21,8 @@ import {
   supportsAndroidShareIntents,
   xIntentUrl,
 } from "@/lib/share/social";
+import { playFanfare } from "@/lib/sound/play";
+import { saveDailyResult } from "@/lib/stats/storage";
 
 export function DayResults({
   dateKey,
@@ -40,6 +43,24 @@ export function DayResults({
     () => standingForScore(total, types, dateKey),
     [total, types, dateKey],
   );
+
+  const fanfarePlayed = useRef(false);
+  useEffect(() => {
+    saveDailyResult({
+      dateKey,
+      total,
+      practice,
+      rounds: challenges.map((challenge, index) => ({
+        type: challenge.type,
+        score: scores[index] ?? 0,
+        challengeId: challenge.id,
+      })),
+    });
+    if (!fanfarePlayed.current) {
+      fanfarePlayed.current = true;
+      playFanfare();
+    }
+  }, [dateKey, total, practice, challenges, scores]);
   const rounds = useMemo(
     () =>
       challenges.map((challenge, index) => ({
@@ -141,7 +162,7 @@ export function DayResults({
 
   return (
     <Screen>
-      <Wordmark size="compact" />
+      <BrandHeader size="compact" />
       <p className="mt-6 text-sm font-medium text-moss">
         {practice ? "Practice" : dateKey}
       </p>
@@ -203,6 +224,9 @@ export function DayResults({
         <button type="button" className={primaryButton} onClick={onReplay}>
           Play again
         </button>
+        <Link href="/stats" className={secondaryButton}>
+          Stats
+        </Link>
         <Link href={practice ? "/practice" : "/"} className={secondaryButton}>
           {practice ? "Practice bank" : "Home"}
         </Link>

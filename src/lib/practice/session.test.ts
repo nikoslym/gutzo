@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { PublicChallenge } from "@/lib/challenges/types";
 import {
+  computeSessionStats,
   sessionAverage,
   sessionTotal,
   shuffleChallenges,
@@ -45,5 +46,23 @@ describe("practice session deck", () => {
     assert.equal(sessionTotal([80, 60, 100]), 240);
     assert.equal(sessionAverage([80, 60, 100]), 80);
     assert.equal(sessionAverage([]), 0);
+  });
+
+  it("summarises a session by type", () => {
+    const stats = computeSessionStats([
+      { type: "predict", score: 40 },
+      { type: "predict", score: 80 },
+      { type: "size", score: 100 },
+    ]);
+    assert.equal(stats.quizzes, 3);
+    assert.equal(stats.total, 220);
+    assert.equal(stats.average, 73);
+    assert.equal(stats.best, 100);
+    assert.equal(stats.perfectRounds, 1);
+    const predict = stats.byType.find((row) => row.type === "predict");
+    assert.ok(predict);
+    assert.equal(predict!.plays, 2);
+    assert.equal(predict!.average, 60);
+    assert.equal(predict!.best, 80);
   });
 });

@@ -23,5 +23,5 @@ export function Wordmark({
 }
 
 export function Screen({ children }: { children: ReactNode }) {
-  return <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 py-8">{children}</div>;
+  return <div className="app-shell flex min-h-full flex-col px-5 py-8 lg:px-6 lg:py-10">{children}</div>;
 }

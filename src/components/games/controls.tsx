@@ -27,7 +27,7 @@ export function GuessSlider({
     <label className="grid gap-3">
       <span className="flex items-baseline justify-between gap-3">
         <span className="text-sm text-ink/70">Your estimate</span>
-        <span className="text-3xl font-semibold tabular-nums">{value === null ? "—" : text(value)}</span>
+        <span className="text-3xl font-semibold tabular-nums">{value === null ? "…" : text(value)}</span>
       </span>
       <input
         type="range"
@@ -87,7 +87,7 @@ export function ChoiceList({
   disabled,
   onChoose,
 }: {
-  choices: { id: string; label: string }[];
+  choices: { id: string; label: string; swatch?: string }[];
   disabled: boolean;
   onChoose: (id: string) => void;
 }) {
@@ -98,13 +98,30 @@ export function ChoiceList({
           key={choice.id}
           type="button"
           disabled={disabled}
-          className="min-h-14 rounded-2xl border border-line bg-card px-4 py-4 text-left text-lg font-semibold shadow-[0_3px_0_#e4d9c8] transition hover:-translate-y-px hover:border-coral active:translate-y-0.5 active:shadow-none disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-card px-4 py-4 text-left text-lg font-semibold shadow-[0_3px_0_#e4d9c8] transition hover:-translate-y-px hover:border-coral active:translate-y-0.5 active:shadow-none disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
           onClick={() => onChoose(choice.id)}
         >
+          {choice.swatch ? (
+            <span
+              className="size-7 shrink-0 rounded-full border border-ink/15 shadow-sm"
+              style={{ backgroundColor: choice.swatch }}
+              aria-hidden="true"
+            />
+          ) : null}
           {choice.label}
         </button>
       ))}
     </div>
+  );
+}
+
+export function ColorSwatch({ color }: { color: string }) {
+  return (
+    <span
+      className="inline-block size-4 shrink-0 translate-y-0.5 rounded-full border border-ink/15 align-baseline"
+      style={{ backgroundColor: color }}
+      aria-hidden="true"
+    />
   );
 }
 

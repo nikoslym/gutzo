@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlayRound } from "@/components/play-round";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { StatTile, TypeStatsList } from "@/components/stat-tiles";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 import type { PublicChallenge } from "@/lib/challenges/types";
-import { sessionAverage, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+import { computeSessionStats, sessionTotal, takeNextChallenge } from "@/lib/practice/session";
+import { playFanfare } from "@/lib/sound/play";
+import { savePracticeRound } from "@/lib/stats/storage";
 
 type RoundRecord = {
   challenge: PublicChallenge;
@@ -23,25 +27,55 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
   const [done, setDone] = useState(false);
   const [run, setRun] = useState(0);
 
-  if (deal === null && typeof window !== "undefined" && pool.length > 0) {
-    const picked = takeNextChallenge([], null, pool);
-    setDeal({ current: picked.challenge, deck: picked.deck });
-  }
+  // Deal after mount so the first paint matches the server ("Get ready…").
+  // Picking during render with `typeof window` caused a hydration mismatch.
+  useEffect(() => {
+    if (pool.length === 0) return;
+    setDeal((current) => {
+      if (current) return current;
+      const picked = takeNextChallenge([], null, pool);
+      return { current: picked.challenge, deck: picked.deck };
+    });
+  }, [pool]);
+
+  const fanfarePlayed = useRef(false);
+  useEffect(() => {
+    if (!done) {
+      fanfarePlayed.current = false;
+      return;
+    }
+    if (fanfarePlayed.current) return;
+    fanfarePlayed.current = true;
+    playFanfare();
+  }, [done]);
 
   if (done) {
-    const total = sessionTotal(records.map((record) => record.score));
-    const average = sessionAverage(records.map((record) => record.score));
+    const session = computeSessionStats(
+      records.map((record) => ({ type: record.challenge.type, score: record.score })),
+    );
     return (
       <Screen>
-        <Wordmark size="compact" />
+        <BrandHeader size="compact" />
         <p className="mt-6 text-sm font-medium text-moss">Practice</p>
         <h1 className="display mt-2 text-4xl leading-none font-medium">Session summary</h1>
         <p className="display reveal-pop mt-2 text-7xl leading-none font-semibold tabular-nums text-coral">
-          {total}
+          {session.total}
         </p>
         <p className="mt-2 text-ink/70">
-          {records.length} quiz{records.length === 1 ? "" : "zes"} · average {average}
+          {session.quizzes} quiz{session.quizzes === 1 ? "" : "zes"} · average {session.average}
         </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <StatTile value={String(session.quizzes)} label="Quizzes played" />
+          <StatTile value={String(session.average)} label="Average score" />
+          <StatTile value={String(session.best)} label="Best round" />
+          <StatTile value={String(session.perfectRounds)} label="Perfect rounds" />
+        </div>
+
+        <div className="mt-6">
+          <TypeStatsList rows={session.byType} />
+        </div>
+
         <ol className="mt-6 grid gap-2">
           {records.map((record, index) => (
             <li
@@ -70,6 +104,9 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
           >
             New session
           </button>
+          <Link href="/stats" className={secondaryButton}>
+            All stats
+          </Link>
           <Link href="/" className={secondaryButton}>
             Home
           </Link>
@@ -87,6 +124,11 @@ export function PracticeSession({ pool }: { pool: PublicChallenge[] }) {
   const runningTotal = sessionTotal(records.map((record) => record.score));
 
   function advance(score: number, end: boolean) {
+    savePracticeRound({
+      type: active.current.type,
+      score,
+      challengeId: active.current.id,
+    });
     const nextRecords = [...records, { challenge: active.current, score }];
     setRecords(nextRecords);
     if (end) {

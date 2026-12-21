@@ -78,7 +78,7 @@ export type PracticeCatalogEntry = {
 };
 
 /**
- * Practice bank only — daily quizzes stay unique and never appear here.
+ * Practice bank only. Daily quizzes stay unique and never appear here.
  * Pass the practice ids from listPracticeIds() so schedule stays free of the fixture module.
  */
 export function practiceCatalog(practiceIds: readonly string[]): PracticeCatalogEntry[] {

@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GameBoard } from "@/components/games/board";
+import { ColorSwatch } from "@/components/games/controls";
 import type { RoundPhase } from "@/components/games/types";
+import { SoundToggle } from "@/components/sound-toggle";
 import { primaryButton, secondaryButton } from "@/components/screen";
 import type { PlayerAnswer, PublicChallenge, Reveal } from "@/lib/challenges/types";
+import { playLock, playReveal } from "@/lib/sound/play";
 import { phaseAt, remainingMs } from "@/lib/session/phase";
 
-const choiceKinds = new Set(["choice", "predict"]);
+const choiceKinds = new Set(["choice"]);
 
 export function PlayRound({
   challenge,
@@ -75,6 +78,7 @@ export function PlayRound({
           setPhase("error");
           return;
         }
+        playReveal(body.score);
         setReveal(body);
         setPhase("reveal");
       } catch {
@@ -90,6 +94,7 @@ export function PlayRound({
       const token = tokenRef.current;
       if (submitted || !token) return;
       submitted = true;
+      playLock();
       void send(answer, token);
     };
 
@@ -165,16 +170,19 @@ export function PlayRound({
   const canLock = !choiceKinds.has(challenge.interaction.kind);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-md flex-col gap-6 px-5 py-6">
+    <div className="app-shell flex min-h-full flex-col gap-6 px-5 py-6 lg:px-6 lg:py-8">
       <header className="grid gap-3">
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <Link href="/" className="mark text-ink transition hover:text-coral">
             Gutzo
           </Link>
-          <span className="text-ink/60">
-            {progressLabel ?? `Round ${step} of ${total}`}
-            {sessionTotal !== undefined ? ` · ${sessionTotal}` : ""}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="text-ink/60">
+              {progressLabel ?? `Round ${step} of ${total}`}
+              {sessionTotal !== undefined ? ` · ${sessionTotal}` : ""}
+            </span>
+            <SoundToggle className="-mr-1" />
+          </div>
         </div>
         <p className="text-sm font-medium text-moss">{challenge.title}</p>
         <h1 className="display text-[2.15rem] leading-[1.05] font-medium">{challenge.prompt}</h1>
@@ -201,7 +209,14 @@ export function PlayRound({
 
       {phase === "loading" ? <p className="waiting text-ink/60">Get ready…</p> : null}
 
-      <GameBoard challenge={challenge} phase={phase} reveal={reveal} onDraft={onDraft} onCommit={onCommit} />
+      <GameBoard
+        key={sessionKey}
+        challenge={challenge}
+        phase={phase}
+        reveal={reveal}
+        onDraft={onDraft}
+        onCommit={onCommit}
+      />
 
       {phase === "answer" && canLock ? (
         <button
@@ -229,13 +244,15 @@ export function PlayRound({
         <section className="panel reveal-pop grid gap-3 p-5">
           <p className="text-sm text-ink/60">Round score</p>
           <p className="display text-6xl leading-none font-semibold tabular-nums text-coral">{reveal.score}</p>
-          <p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-ink/60">You · </span>
-            {reveal.playerLabel}
+            {reveal.playerSwatch ? <ColorSwatch color={reveal.playerSwatch} /> : null}
+            <span>{reveal.playerLabel}</span>
           </p>
-          <p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-ink/60">Answer · </span>
-            {reveal.correctLabel}
+            {reveal.correctSwatch ? <ColorSwatch color={reveal.correctSwatch} /> : null}
+            <span>{reveal.correctLabel}</span>
           </p>
           {reveal.deltaLabel ? <p className="text-sm text-ink/70">{reveal.deltaLabel}</p> : null}
           <p className="text-sm leading-6">{reveal.fact}</p>

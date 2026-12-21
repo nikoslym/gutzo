@@ -1,7 +1,7 @@
 import "server-only";
 
 import {
-  landingBin,
+  landingX,
   PREDICT,
   predictInteraction,
   predictScoring,
@@ -44,7 +44,7 @@ export type Fixture = {
   physics?: PredictConfig;
 };
 
-const landing = landingBin(PREDICT);
+const landing = landingX(PREDICT);
 
 function spatialMetres(
   leftX: number,
@@ -299,7 +299,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-colors",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -307,10 +307,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -342,7 +342,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-red",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -350,10 +350,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -385,7 +385,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-yellow",
-    version: 2,
+    version: 3,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -393,10 +393,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -437,7 +437,7 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: { kind: "duration", min: 0, max: 12, step: 0.1 },
     scoring: { method: "relative", floor: 1, tolerance: 0.25 },
     answer: { kind: "number", value: 4.2, display: "4.2 seconds" },
-    fact: "The bouncing dot still took 4.2 seconds — path shape doesn't change the clock.",
+    fact: "The bouncing dot still took 4.2 seconds. Path shape doesn't change the clock.",
     scene: { kind: "time", durationMs: 4_200, motion: "bounce" },
     sceneAlt: "A bouncing dot crossing a track",
   },
@@ -488,7 +488,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-posts",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 10 metres.",
@@ -507,7 +507,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-wide",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 8 metres.",
@@ -526,7 +526,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-close",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 12 metres.",
@@ -545,20 +545,20 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "predict-ball",
-    version: 3,
+    version: 4,
     type: "predict",
     title: "Predict the outcome",
-    prompt: "The ball is heading for the peg. Where will it land?",
-    timer: { exposureMs: 1_400, answerMs: 7_000 },
+    prompt: "The ball is heading for the peg. Mark exactly where it will land.",
+    timer: { exposureMs: 1_400, answerMs: 8_000 },
     interaction: predictInteraction(PREDICT),
     physics: PREDICT,
-    scoring: predictScoring(PREDICT.bins),
+    scoring: predictScoring(),
     answer: {
-      kind: "choice",
-      id: landing.id,
-      display: `The ${landing.label.toLowerCase()} pocket`,
+      kind: "number",
+      value: landing,
+      display: `${Math.round(landing)} from the left`,
     },
-    fact: "The peg kicks the ball off the straight arc and into the left pocket. Center would have been a near miss.",
+    fact: "The peg kicks the ball off the straight arc. Mark the spot, not just the side.",
   },
   {
     id: "size-whale-car",
@@ -672,7 +672,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "visual-memory-green",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which color appeared most often?",
@@ -680,10 +680,10 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: {
       kind: "choice",
       choices: [
-        { id: "blue", label: "Blue" },
-        { id: "red", label: "Red" },
-        { id: "yellow", label: "Yellow" },
-        { id: "green", label: "Green" },
+        { id: "blue", label: "Blue", swatch: BLUE },
+        { id: "red", label: "Red", swatch: RED },
+        { id: "yellow", label: "Yellow", swatch: YELLOW },
+        { id: "green", label: "Green", swatch: GREEN },
       ],
     },
     scoring: { method: "binary" },
@@ -730,7 +730,7 @@ export const FIXTURES: readonly Fixture[] = [
   },
   {
     id: "spatial-practice",
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: "How far apart are the two posts? The green rail is 9 metres.",
@@ -764,7 +764,7 @@ export function listFixtures(): readonly Fixture[] {
   return FIXTURES;
 }
 
-/** Every quiz that is not in the curated daily run — practice bank only. */
+/** Every quiz that is not in the curated daily run. Practice bank only. */
 export function listPracticeFixtures(): Fixture[] {
   const daily = new Set<string>(DAY_LINEUPS.flatMap((day) => [...day]));
   return FIXTURES.filter((fixture) => !daily.has(fixture.id));
@@ -796,7 +796,8 @@ export function toPublic(fixture: Fixture): PublicChallenge {
     timer: fixture.timer,
     interaction,
     sceneUrl: fixture.scene
-      ? `/api/challenges/${fixture.id}/scene?v=${fixture.version}`
+      ? // SCENE_REV bumps when spatial/etc. SVG drawing changes without a fixture edit.
+        `/api/challenges/${fixture.id}/scene?v=${fixture.version}.s3`
       : undefined,
     sceneAlt: fixture.sceneAlt,
   };

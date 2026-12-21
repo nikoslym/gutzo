@@ -32,6 +32,8 @@ export type TimerConfig = {
 export type Choice = {
   id: string;
   label: string;
+  /** Optional hex (or CSS) colour shown beside the label on colour/shade quizzes. */
+  swatch?: string;
 };
 
 export type Keyframe = {
@@ -61,14 +63,16 @@ export type PublicInteraction =
   | { kind: "duration"; min: number; max: number; step: number }
   | {
       kind: "predict";
-      choices: Choice[];
-      bins: PredictBin[];
       keyframes: Keyframe[];
       width: number;
       height: number;
       ground: number;
       pegs: { x: number; y: number; r: number }[];
       walls?: boolean;
+      /** Slider range along the floor (board x). */
+      min: number;
+      max: number;
+      step: number;
     }
   | {
       kind: "size";
@@ -151,6 +155,10 @@ export type Reveal = {
   score: number;
   playerLabel: string;
   correctLabel: string;
+  /** Colour chip for the player's choice, when the round used swatches. */
+  playerSwatch?: string;
+  /** Colour chip for the correct choice, when the round used swatches. */
+  correctSwatch?: string;
   delta?: number;
   deltaLabel?: string;
   fact: string;

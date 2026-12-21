@@ -1,7 +1,14 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { primaryButton, secondaryButton, Screen, Wordmark } from "@/components/screen";
+import { BrandHeader } from "@/components/brand-header";
+import { primaryButton, secondaryButton, Screen } from "@/components/screen";
+import {
+  GUTZO_SITE_URL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from "@/lib/brand/site";
 
 const beats = [
   {
@@ -18,10 +25,30 @@ const beats = [
   },
 ];
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  url: GUTZO_SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "GameApplication",
+  operatingSystem: "Any",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "EUR",
+  },
+  slogan: SITE_TAGLINE,
+};
+
 export default function Home() {
   return (
     <Screen>
-      <Wordmark as="h1" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <BrandHeader as="h1" />
       <section className="panel rise mt-8 border border-line px-5 py-5">
         <p className="text-sm font-medium text-moss">Daily Quizzes</p>
         <Suspense fallback={<p className="mt-1 text-lg font-semibold">&nbsp;</p>}>
@@ -53,6 +80,9 @@ export default function Home() {
           </li>
         ))}
       </ol>
+      <Link href="/stats" className={`${secondaryButton} mt-8 w-full`}>
+        Your stats
+      </Link>
     </Screen>
   );
 }

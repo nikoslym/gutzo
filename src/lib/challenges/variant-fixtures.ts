@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Fixture } from "@/lib/challenges/fixtures";
 import {
-  landingBin,
+  landingX,
   PREDICT_BINS,
   predictInteraction,
   predictScoring,
@@ -222,16 +222,23 @@ const WHICH_SIDE_VARIANTS: Fixture[] = [
 ];
 
 const COLOR_CHOICES = [
-  { id: "blue", label: "Blue" },
-  { id: "red", label: "Red" },
-  { id: "yellow", label: "Yellow" },
-  { id: "green", label: "Green" },
+  { id: "blue", label: "Blue", swatch: BLUE },
+  { id: "red", label: "Red", swatch: RED },
+  { id: "yellow", label: "Yellow", swatch: YELLOW },
+  { id: "green", label: "Green", swatch: GREEN },
 ];
 
 const NAVY = "#1f3a8a";
 const SKY = "#4f8ff0";
 const FOREST = "#1f5c3a";
 const LEAF = "#5fae4f";
+
+const SHADE_CHOICES = [
+  { id: "navy", label: "Navy", swatch: NAVY },
+  { id: "sky", label: "Sky blue", swatch: SKY },
+  { id: "forest", label: "Forest green", swatch: FOREST },
+  { id: "leaf", label: "Leaf green", swatch: LEAF },
+];
 
 const MEMORY_VARIANTS: Fixture[] = [
   {
@@ -308,12 +315,12 @@ const MEMORY_VARIANTS: Fixture[] = [
   },
   {
     id: "visual-memory-flash",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Across both flashes, which color appeared most often?",
     timer: { exposureMs: 3_600, answerMs: 8_000 },
-    interaction: { kind: "choice", choices: COLOR_CHOICES },
+    interaction: { kind: "choice", choices: [...COLOR_CHOICES] },
     scoring: { method: "binary" },
     answer: { kind: "choice", id: "blue", display: "Blue" },
     fact: "Red led the first flash, but blue took over in the second: six blue overall against five red, three green, and two yellow.",
@@ -338,19 +345,14 @@ const MEMORY_VARIANTS: Fixture[] = [
   },
   {
     id: "visual-memory-shades",
-    version: 1,
+    version: 2,
     type: "visual_memory",
     title: "Visual memory",
     prompt: "Which shade appeared most often?",
     timer: { exposureMs: 3_600, answerMs: 8_000 },
     interaction: {
       kind: "choice",
-      choices: [
-        { id: "navy", label: "Navy" },
-        { id: "sky", label: "Sky blue" },
-        { id: "forest", label: "Forest green" },
-        { id: "leaf", label: "Leaf green" },
-      ],
+      choices: [...SHADE_CHOICES],
     },
     scoring: { method: "binary" },
     answer: { kind: "choice", id: "forest", display: "Forest green" },
@@ -391,7 +393,7 @@ function spatialFixture(options: {
   const display = `${value.toLocaleString("en-US")} ${options.unit}`;
   return {
     id: options.id,
-    version: 1,
+    version: 2,
     type: "spatial",
     title: "Spatial estimation",
     prompt: options.prompt,
@@ -487,7 +489,7 @@ const SPATIAL_VARIANTS: Fixture[] = [
     id: "spatial-desk",
     prompt: "How far apart are the two marks? The green ruler is 30 cm.",
     unit: "centimetres",
-    scene: { kind: "spatial", leftX: 64, rightX: 306, railX1: 40, railX2: 150, railMeters: 30, railLabel: "30 cm" },
+    scene: { kind: "spatial", leftX: 64, rightX: 306, railX1: 120, railX2: 230, railMeters: 30, railLabel: "30 cm" },
     max: 150,
     step: 1,
     floor: 6,
@@ -514,17 +516,17 @@ function predictFixture(options: {
   fact: string;
   version?: number;
 }): Fixture {
-  const bin = landingBin(options.physics);
+  const x = landingX(options.physics);
   return {
     id: options.id,
-    version: options.version ?? 2,
+    version: options.version ?? 3,
     type: "predict",
     title: "Predict the outcome",
     prompt: options.prompt,
-    timer: { exposureMs: Math.round(options.physics.pause * 1000) + 900, answerMs: 7_000 },
+    timer: { exposureMs: Math.round(options.physics.pause * 1000) + 900, answerMs: 8_000 },
     interaction: predictInteraction(options.physics),
-    scoring: predictScoring(options.physics.bins),
-    answer: { kind: "choice", id: bin.id, display: `The ${bin.label.toLowerCase()} pocket` },
+    scoring: predictScoring(),
+    answer: { kind: "number", value: x, display: `${Math.round(x)} from the left` },
     fact: options.fact,
     physics: options.physics,
   };
@@ -533,24 +535,26 @@ function predictFixture(options: {
 const PREDICT_VARIANTS: Fixture[] = [
   predictFixture({
     id: "predict-two-pegs",
-    prompt: "Two pegs stand in the way. Where will the ball land?",
+    version: 4,
+    prompt: "Two pegs stand in the way. Mark exactly where the ball will land.",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
       y0: 36,
       vx: 170,
       vy: -80,
+      // Earlier peg layout kicked past the right edge (x≈450 on a 320 board).
       pegs: [
-        { x: 140, y: 130, r: 14 },
+        { x: 110, y: 100, r: 14 },
         { x: 200, y: 160, r: 14 },
       ],
       bins: PREDICT_BINS,
     }),
-    fact: "The first peg alone would drop it in the center; the second kicks it into the right pocket.",
+    fact: "The first peg alone would drop it nearer the middle; the second kicks it farther right.",
   }),
   predictFixture({
     id: "predict-wall",
-    prompt: "The box has walls. Where will the ball land?",
+    prompt: "The box has walls. Mark exactly where the ball will land.",
     physics: withAutoPause({
       ...BOARD,
       x0: 40,
@@ -561,11 +565,11 @@ const PREDICT_VARIANTS: Fixture[] = [
       pegs: [{ x: 80, y: 140, r: 14 }],
       bins: PREDICT_BINS,
     }),
-    fact: "The ball was heading right, but it bounced off the wall and dropped into the center. The peg never came into play.",
+    fact: "The ball was heading right, but it bounced off the wall and dropped near the center. The peg never came into play.",
   }),
   predictFixture({
     id: "predict-five-pockets",
-    prompt: "Five pockets wait below. Where will the ball land?",
+    prompt: "Mark exactly where the ball will land after the peg.",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
@@ -575,11 +579,11 @@ const PREDICT_VARIANTS: Fixture[] = [
       pegs: [{ x: 140, y: 130, r: 16 }],
       bins: FIVE_BINS,
     }),
-    fact: "The bounce looked like it might fall short, but it carried into the right pocket — not the far right.",
+    fact: "The bounce looked short, but it carried well into the right half of the floor.",
   }),
   predictFixture({
     id: "predict-lob",
-    prompt: "A high lob is heading for the peg. Where will it land?",
+    prompt: "A high lob is heading for the peg. Mark exactly where it will land.",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
@@ -589,11 +593,11 @@ const PREDICT_VARIANTS: Fixture[] = [
       pegs: [{ x: 180, y: 80, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    fact: "The lob clipped the peg and dropped into the center instead of sailing to the right.",
+    fact: "The lob clipped the peg and dropped near the center instead of sailing farther right.",
   }),
   predictFixture({
     id: "predict-peg-right",
-    prompt: "The ball is heading for the peg. Where will it land?",
+    prompt: "The ball is heading for the peg. Mark exactly where it will land.",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
@@ -603,11 +607,11 @@ const PREDICT_VARIANTS: Fixture[] = [
       pegs: [{ x: 100, y: 110, r: 16 }],
       bins: PREDICT_BINS,
     }),
-    fact: "A low peg early in the flight kicks the ball all the way into the right pocket.",
+    fact: "A low peg early in the flight kicks the ball deep into the right side.",
   }),
   predictFixture({
     id: "predict-five-far",
-    prompt: "Five pockets wait below. Where will the ball land?",
+    prompt: "Mark exactly where the ball will land after the peg.",
     physics: withAutoPause({
       ...BOARD,
       x0: 28,
@@ -617,7 +621,7 @@ const PREDICT_VARIANTS: Fixture[] = [
       pegs: [{ x: 160, y: 110, r: 16 }],
       bins: FIVE_BINS,
     }),
-    fact: "The ball bounced back hard into the far-left pocket. Left would have been close — but not exact.",
+    fact: "The ball bounced back hard toward the far left. A mark a little less left would still score well.",
   }),
 ];
 
@@ -646,7 +650,7 @@ const SIZE_VARIANTS: Fixture[] = [
   },
   {
     id: "size-giraffe-person",
-    version: 1,
+    version: 2,
     type: "size",
     title: "Size estimation",
     prompt: "A giraffe is 5.5 metres tall. Resize the person to their real height beside it.",

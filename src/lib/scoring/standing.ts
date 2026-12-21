@@ -84,9 +84,7 @@ export function estimateDayMean(types: readonly GameType[], dateKey: string): nu
 }
 
 export function estimateDayStd(types: readonly GameType[], dateKey: string): number {
-  const binary = types.filter((type) =>
-    type === "which_side" || type === "visual_memory" || type === "predict",
-  ).length;
+  const binary = types.filter((type) => type === "which_side" || type === "visual_memory").length;
   const seed = hashString(`gutzo:std:${dateKey}`);
   const jitter = (seededUnit(seed, 2) - 0.5) * 4;
   return clamp(16 + binary * 3 + jitter, 14, 28);

@@ -13,7 +13,7 @@ export type RenderOptions = {
   still?: boolean;
 };
 
-/** How the time-crossing dot travels — not only duration. */
+/** How the time-crossing dot travels, not only duration. */
 export type TimeMotion = "steady" | "ease" | "pause" | "surge" | "bounce" | "zigzag";
 
 export type DotLayout = "scatter" | "clusters" | "grid" | "ring";
@@ -431,24 +431,48 @@ function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
 
 const RAIL = `stroke="#2f6f4e" stroke-width="8" stroke-linecap="round"`;
 const POST = `stroke="#1a1714" stroke-width="6" stroke-linecap="round"`;
+/** Keep the rail caption clear of a post's stroke. */
+const RAIL_LABEL_CLEAR = 18;
 
 function railText(x: number, y: number, label: string, anchor = "middle"): string {
   return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="sans-serif" font-size="14" fill="#2f6f4e">${escapeXml(label)}</text>`;
 }
 
+/** Pick a rail-label x that does not sit under either marker. */
+export function railLabelX(scene: SpatialScene): number {
+  const lo = Math.min(scene.railX1, scene.railX2);
+  const hi = Math.max(scene.railX1, scene.railX2);
+  const mid = (scene.railX1 + scene.railX2) / 2;
+  const posts = [scene.leftX, scene.rightX];
+  const clear = (x: number) => posts.every((post) => Math.abs(post - x) >= RAIL_LABEL_CLEAR);
+  if (clear(mid)) return Math.round(mid * 10) / 10;
+  const span = hi - lo;
+  for (const t of [0.3, 0.7, 0.2, 0.8, 0.15, 0.85, 0.1, 0.9]) {
+    const x = lo + span * t;
+    if (clear(x)) return Math.round(x * 10) / 10;
+  }
+  for (const post of posts) {
+    for (const x of [post - RAIL_LABEL_CLEAR, post + RAIL_LABEL_CLEAR]) {
+      if (x >= lo && x <= hi && clear(x)) return Math.round(x * 10) / 10;
+    }
+  }
+  return Math.round(mid * 10) / 10;
+}
+
 function renderSpatialVariant(scene: SpatialScene): string {
   const label = scene.railLabel ?? `${scene.railMeters} m`;
-  const railMid = (scene.railX1 + scene.railX2) / 2;
+  const labelX = railLabelX(scene);
 
   if (scene.orientation === "vertical") {
+    const railMid = (scene.railX1 + scene.railX2) / 2;
     return svgDocument(
       "0 0 360 260",
       `<rect width="360" height="260" rx="20" fill="#fffaf3"/>` +
         `<rect x="130" y="20" width="210" height="220" rx="10" fill="#f6efe3"/>` +
-        `<line x1="70" y1="${scene.railX1}" x2="70" y2="${scene.railX2}" ${RAIL}/>` +
-        railText(86, railMid + 5, label, "start") +
         `<line x1="150" y1="${scene.leftX}" x2="320" y2="${scene.leftX}" ${POST}/>` +
-        `<line x1="150" y1="${scene.rightX}" x2="320" y2="${scene.rightX}" ${POST}/>`,
+        `<line x1="150" y1="${scene.rightX}" x2="320" y2="${scene.rightX}" ${POST}/>` +
+        `<line x1="70" y1="${scene.railX1}" x2="70" y2="${scene.railX2}" ${RAIL}/>` +
+        railText(86, railMid + 5, label, "start"),
     );
   }
 
@@ -462,10 +486,10 @@ function renderSpatialVariant(scene: SpatialScene): string {
       "0 0 360 220",
       `<rect width="360" height="220" rx="20" fill="#f3f6ea"/>` +
         grid +
-        `<line x1="${scene.railX1}" y1="200" x2="${scene.railX2}" y2="200" ${RAIL}/>` +
-        railText(railMid, 188, label) +
         pin(scene.leftX, scene.leftY ?? 80) +
-        pin(scene.rightX, scene.rightY ?? 80),
+        pin(scene.rightX, scene.rightY ?? 80) +
+        `<line x1="${scene.railX1}" y1="200" x2="${scene.railX2}" y2="200" ${RAIL}/>` +
+        railText(labelX, 188, label),
     );
   }
 
@@ -478,10 +502,10 @@ function renderSpatialVariant(scene: SpatialScene): string {
       "0 0 360 200",
       `<rect width="360" height="200" rx="20" fill="#fffaf3"/>` +
         `<path d="M20 ${nearY}L340 ${nearY}L${180 + 160 * s} ${farY}L${180 - 160 * s} ${farY}Z" fill="#f3f6ea" stroke="#c9d6b8" stroke-width="2"/>` +
-        `<line x1="${scene.railX1}" y1="${nearY}" x2="${scene.railX2}" y2="${nearY}" ${RAIL}/>` +
-        railText(railMid, 192, label) +
         `<line x1="${scene.leftX}" y1="${farY - postHeight}" x2="${scene.leftX}" y2="${farY}" stroke="#1a1714" stroke-width="${(6 * s).toFixed(1)}" stroke-linecap="round"/>` +
-        `<line x1="${scene.rightX}" y1="${farY - postHeight}" x2="${scene.rightX}" y2="${farY}" stroke="#1a1714" stroke-width="${(6 * s).toFixed(1)}" stroke-linecap="round"/>`,
+        `<line x1="${scene.rightX}" y1="${farY - postHeight}" x2="${scene.rightX}" y2="${farY}" stroke="#1a1714" stroke-width="${(6 * s).toFixed(1)}" stroke-linecap="round"/>` +
+        `<line x1="${scene.railX1}" y1="${nearY}" x2="${scene.railX2}" y2="${nearY}" ${RAIL}/>` +
+        railText(labelX, 192, label),
     );
   }
 
@@ -489,14 +513,18 @@ function renderSpatialVariant(scene: SpatialScene): string {
   const high = railY < 50;
   const postTop = high ? 56 : 36;
   const postBottom = high ? 140 : 124;
-  const text = high ? railText(scene.railX1, railY + 22, label, "start") : railText(railMid, railY - 12, label);
+  // High rails sit above the posts; keep the caption under the rail start.
+  // Otherwise put the caption above the rail, clear of both posts, and draw it last.
+  const text = high
+    ? railText(scene.railX1, railY + 22, label, "start")
+    : railText(labelX, railY - 12, label);
   return svgDocument(
     "0 0 360 160",
     `<rect width="360" height="160" rx="20" fill="#fffaf3"/>` +
-      `<line x1="${scene.railX1}" y1="${railY}" x2="${scene.railX2}" y2="${railY}" ${RAIL}/>` +
-      text +
       `<line x1="${scene.leftX}" y1="${postTop}" x2="${scene.leftX}" y2="${postBottom}" ${POST}/>` +
-      `<line x1="${scene.rightX}" y1="${postTop}" x2="${scene.rightX}" y2="${postBottom}" ${POST}/>`,
+      `<line x1="${scene.rightX}" y1="${postTop}" x2="${scene.rightX}" y2="${postBottom}" ${POST}/>` +
+      `<line x1="${scene.railX1}" y1="${railY}" x2="${scene.railX2}" y2="${railY}" ${RAIL}/>` +
+      text,
   );
 }
 
@@ -556,14 +584,18 @@ export function renderScene(scene: SceneSpec, options: RenderOptions = {}): stri
       if (scene.orientation || scene.railY !== undefined || scene.railLabel || scene.farScale) {
         return renderSpatialVariant(scene);
       }
-      return svgDocument(
-        "0 0 360 160",
-        `<rect width="360" height="160" rx="20" fill="#fffaf3"/>` +
-          `<line x1="${scene.railX1}" y1="124" x2="${scene.railX2}" y2="124" stroke="#2f6f4e" stroke-width="8" stroke-linecap="round"/>` +
-          `<text x="${(scene.railX1 + scene.railX2) / 2}" y="112" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#2f6f4e">${scene.railMeters} m</text>` +
-          `<line x1="${scene.leftX}" y1="36" x2="${scene.leftX}" y2="124" stroke="#1a1714" stroke-width="6" stroke-linecap="round"/>` +
-          `<line x1="${scene.rightX}" y1="36" x2="${scene.rightX}" y2="124" stroke="#1a1714" stroke-width="6" stroke-linecap="round"/>`,
-      );
+      {
+        const label = `${scene.railMeters} m`;
+        const labelX = railLabelX(scene);
+        return svgDocument(
+          "0 0 360 160",
+          `<rect width="360" height="160" rx="20" fill="#fffaf3"/>` +
+            `<line x1="${scene.leftX}" y1="36" x2="${scene.leftX}" y2="124" ${POST}/>` +
+            `<line x1="${scene.rightX}" y1="36" x2="${scene.rightX}" y2="124" ${POST}/>` +
+            `<line x1="${scene.railX1}" y1="124" x2="${scene.railX2}" y2="124" ${RAIL}/>` +
+            railText(labelX, 112, label),
+        );
+      }
     default: {
       const unreachable: never = scene;
       return unreachable;

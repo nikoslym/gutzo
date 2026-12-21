@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { getFixture } from "@/lib/challenges/fixtures";
-import { renderScene } from "@/lib/scenes/render";
+import { railLabelX, renderScene } from "@/lib/scenes/render";
 
 function itemCount(svg: string): number {
   const body = svg.replace(/<defs>[\s\S]*?<\/defs>/, "").replace(/<rect width="360"[^>]*\/>/, "");
@@ -128,6 +128,19 @@ describe("spatial variants", () => {
     assert.match(renderScene(getFixture("spatial-map-pins")!.scene!), /2 km/);
     assert.match(renderScene(getFixture("spatial-perspective")!.scene!), /<path d="M20 170/);
     assert.match(renderScene(getFixture("spatial-desk")!.scene!), /30 cm/);
+  });
+
+  it("keeps the rail caption clear of the black marks", () => {
+    const desk = getFixture("practice-spatial-desk-a")!.scene!;
+    assert.equal(desk.kind, "spatial");
+    if (desk.kind !== "spatial") return;
+    const x = railLabelX(desk);
+    assert.ok(Math.abs(x - desk.leftX) >= 18, `label ${x} under left mark`);
+    assert.ok(Math.abs(x - desk.rightX) >= 18, `label ${x} under right mark`);
+    const svg = renderScene(desk);
+    const textIndex = svg.indexOf(">15 cm<");
+    const leftPost = svg.indexOf(`x1="${desk.leftX}"`);
+    assert.ok(textIndex > leftPost, "rail label should paint after the posts");
   });
 });
 
