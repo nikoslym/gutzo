@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
+import {
+  GUTZO_SITE_URL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from "@/lib/brand/site";
 import "./globals.css";
 
 const geist = Geist({
@@ -14,8 +20,60 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Gutzo",
-  description: "Trust your gut. How close can you get?",
+  metadataBase: new URL(GUTZO_SITE_URL),
+  title: {
+    default: SITE_NAME,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Gutzo" }],
+  creator: "Gutzo",
+  publisher: "Gutzo",
+  keywords: [
+    "Gutzo",
+    "daily quiz",
+    "estimation game",
+    "gut feeling",
+    "trivia",
+    "practice quizzes",
+  ],
+  category: "games",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    url: GUTZO_SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} · ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} · ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {

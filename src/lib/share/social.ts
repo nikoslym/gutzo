@@ -1,4 +1,6 @@
-export const GUTZO_SITE_URL = "https://gutzo.app";
+import { GUTZO_SITE_URL } from "@/lib/brand/site";
+
+export { GUTZO_SITE_URL };
 export const SHARE_TITLE = "Gutzo";
 
 export function buildDailyShareText(input: {

@@ -3,7 +3,9 @@ import { BrandHeader } from "@/components/brand-header";
 import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 
 export const metadata = {
-  title: "Practice · Gutzo",
+  title: "Practice",
+  description: "Warm up with random Gutzo quizzes from the practice bank, separate from the daily run.",
+  alternates: { canonical: "/practice" },
 };
 
 export default function PracticePage() {

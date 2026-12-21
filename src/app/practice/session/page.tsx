@@ -7,7 +7,9 @@ import { secondaryButton, Screen } from "@/components/screen";
 import { listPracticeFixtures, toPublic } from "@/lib/challenges/fixtures";
 
 export const metadata = {
-  title: "Practice session · Gutzo",
+  title: "Practice session",
+  description: "A free-play Gutzo session from the practice bank.",
+  robots: { index: false, follow: false },
 };
 
 export default function PracticeSessionPage() {

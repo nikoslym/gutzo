@@ -11,7 +11,9 @@ import {
 import type { PublicChallenge } from "@/lib/challenges/types";
 
 export const metadata = {
-  title: "Today · Gutzo",
+  title: "Today",
+  description: "Play today's three Gutzo quizzes and see how close your gut gets.",
+  robots: { index: false, follow: false },
 };
 
 export default function DayPage({

@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { StatsPanel } from "@/components/stats-panel";
 
 export const metadata: Metadata = {
-  title: "Stats · Gutzo",
+  title: "Stats",
+  description: "Your Gutzo streaks, averages, and per-quiz progress saved on this device.",
+  robots: { index: false, follow: false },
 };
 
 export default function StatsPage() {

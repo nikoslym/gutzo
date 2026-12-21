@@ -17,7 +17,13 @@ export async function generateMetadata({
   const { type } = await params;
   const id = challengeIdForType(type);
   const fixture = id ? getFixture(id) : undefined;
-  return { title: fixture ? `${fixture.title} · Gutzo` : "Gutzo" };
+  return {
+    title: fixture?.title ?? "Play",
+    description: fixture
+      ? `${fixture.title}: trust your gut and see how close you get.`
+      : "Play a Gutzo quiz.",
+    robots: { index: false, follow: false },
+  };
 }
 
 export default function PlayPage({ params }: { params: Promise<{ type: string }> }) {
