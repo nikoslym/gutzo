@@ -391,10 +391,10 @@ function renderTimeCrossing(durationMs: number, motion: TimeMotion): string {
         `calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.58 1"/>`;
       break;
     case "pause":
-      // Cruise, hold still mid-track, then finish.
+      // Cruise, crawl slowly mid-track (never stop), then finish.
       animates =
         `<animate attributeName="cx" dur="${dur}" fill="freeze" ` +
-        `values="${startX};180;180;${endX}" keyTimes="0;0.32;0.58;1"/>`;
+        `values="${startX};150;168;186;204;${endX}" keyTimes="0;0.28;0.38;0.48;0.58;1"/>`;
       break;
     case "surge":
       // Linger near the start, then rush the rest.

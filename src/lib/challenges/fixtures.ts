@@ -467,9 +467,9 @@ export const FIXTURES: readonly Fixture[] = [
     interaction: { kind: "duration", min: 0, max: 14, step: 0.1 },
     scoring: { method: "relative", floor: 1, tolerance: 0.3 },
     answer: { kind: "number", value: 6.1, display: "6.1 seconds" },
-    fact: "Including the mid-track pause, the crossing took 6.1 seconds.",
+    fact: "Including the slow mid-track crawl, the crossing took 6.1 seconds.",
     scene: { kind: "time", durationMs: 6_100, motion: "pause" },
-    sceneAlt: "A dot that pauses mid-track",
+    sceneAlt: "A dot that slows mid-track then finishes",
   },
   {
     id: "time-medium",
@@ -797,7 +797,7 @@ export function toPublic(fixture: Fixture): PublicChallenge {
     interaction,
     sceneUrl: fixture.scene
       ? // SCENE_REV bumps when spatial/etc. SVG drawing changes without a fixture edit.
-        `/api/challenges/${fixture.id}/scene?v=${fixture.version}.s3`
+        `/api/challenges/${fixture.id}/scene?v=${fixture.version}.s4`
       : undefined,
     sceneAlt: fixture.sceneAlt,
   };

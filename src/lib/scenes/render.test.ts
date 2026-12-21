@@ -185,7 +185,8 @@ describe("scene svg", () => {
     const ease = renderScene({ kind: "time", durationMs: 4_000, motion: "ease" });
     assert.match(bounce, /attributeName="cy"/);
     assert.match(zigzag, /attributeName="cy"/);
-    assert.match(pause, /keyTimes="0;0\.32;0\.58;1"/);
+    assert.match(pause, /keyTimes="0;0\.28;0\.38;0\.48;0\.58;1"/);
+    assert.match(pause, /values="28;150;168;186;204;332"/);
     assert.match(surge, /keyTimes="0;0\.55;1"/);
     assert.match(ease, /keySplines/);
   });
