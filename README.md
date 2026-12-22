@@ -13,3 +13,5 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 `GUTZO_TOKEN_SECRET` signs the start token that the server checks on submit. Local play falls back to a development secret.
+
+Google Tag Manager (`GTM-WJK8V6Q5`) loads only after a visitor accepts analytics cookies. The choice is stored on the device and can be changed from cookie settings.

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button";
 import { SoundToggle } from "@/components/sound-toggle";
 import { StatTile, TypeStatsList } from "@/components/stat-tiles";
 import { secondaryButton, Screen, Wordmark } from "@/components/screen";
@@ -71,6 +72,9 @@ export function StatsPanel() {
       <Link href="/day" className={`${secondaryButton} mt-8 w-full`}>
         Play today&apos;s quizzes
       </Link>
+      <div className="mt-6 flex justify-center">
+        <CookieSettingsButton />
+      </div>
     </Screen>
   );
 }
