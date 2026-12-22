@@ -128,22 +128,22 @@ describe("official score", () => {
 });
 
 describe("daily score", () => {
-  it("averages three rounds and rounds to the nearest integer", () => {
-    assert.equal(dailyScore([85, 70, 95]), 83);
-    assert.equal(dailyScore([100, 0, 100]), 67);
-    assert.equal(dailyScore([0, 0, 1.5]), 1);
+  it("averages five rounds and rounds to the nearest integer", () => {
+    assert.equal(dailyScore([85, 70, 95, 80, 90]), 84);
+    assert.equal(dailyScore([100, 0, 100, 0, 100]), 60);
+    assert.equal(dailyScore([0, 0, 1.5, 0, 0]), 0);
   });
 
   it("records that binary rounds make a daily mean spikier", () => {
-    const binaryDay = [100, 0, 100] as const;
-    const partialDay = [80, 70, 75] as const;
+    const binaryDay = [100, 0, 100, 0, 100] as const;
+    const partialDay = [80, 70, 75, 72, 78] as const;
     const spread = (scores: readonly number[]) => Math.max(...scores) - Math.min(...scores);
     assert.ok(spread(binaryDay) > spread(partialDay));
-    assert.equal(dailyScore(binaryDay), 67);
+    assert.equal(dailyScore(binaryDay), 60);
     assert.equal(dailyScore(partialDay), 75);
   });
 
   it("rejects a non-finite round score", () => {
-    assert.throws(() => dailyScore([80, Number.NaN, 70]));
+    assert.throws(() => dailyScore([80, Number.NaN, 70, 60, 50]));
   });
 });

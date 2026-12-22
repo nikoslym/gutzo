@@ -117,7 +117,7 @@ export default async function OpenGraphImage() {
                 display: "flex",
               }}
             />
-            Three short quizzes a day
+            Five short quizzes a day
           </div>
         </div>
       </div>

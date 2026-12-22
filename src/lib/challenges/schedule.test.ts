@@ -17,26 +17,28 @@ describe("ten-day schedule", () => {
   it("covers ten varied days without repeating a type inside a day", () => {
     assert.equal(DAY_LINEUPS.length, 10);
     for (const [index, lineup] of DAY_LINEUPS.entries()) {
-      assert.equal(lineup.length, 3, `day ${index + 1}`);
+      assert.equal(lineup.length, 5, `day ${index + 1}`);
       const types = lineup.map((id) => {
         const fixture = getFixture(id);
         assert.ok(fixture, `missing ${id}`);
         return fixture.type;
       });
-      assert.equal(new Set(types).size, 3, `day ${index + 1} should mix three mechanics`);
+      assert.equal(new Set(types).size, 5, `day ${index + 1} should mix five mechanics`);
       for (const type of types) {
         assert.ok((GAME_TYPES as readonly string[]).includes(type));
       }
     }
   });
 
-  it("keeps adjacent days on different mechanic sets", () => {
-    for (let index = 0; index < DAY_LINEUPS.length - 1; index += 1) {
+  it("keeps adjacent days from repeating too many mechanics", () => {
+    for (let index = 0; index < DAY_LINEUPS.length; index += 1) {
       const current = new Set(DAY_LINEUPS[index].map((id) => getFixture(id)!.type));
-      const next = new Set(DAY_LINEUPS[index + 1].map((id) => getFixture(id)!.type));
-      for (const type of current) {
-        assert.equal(next.has(type), false, `day ${index + 1} and ${index + 2} both use ${type}`);
-      }
+      const next = new Set(DAY_LINEUPS[(index + 1) % DAY_LINEUPS.length].map((id) => getFixture(id)!.type));
+      const shared = [...current].filter((type) => next.has(type));
+      assert.ok(
+        shared.length <= 2,
+        `day ${index + 1} and ${(index + 1) % DAY_LINEUPS.length + 1} share ${shared.join(", ")}`,
+      );
     }
   });
 

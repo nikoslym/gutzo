@@ -37,7 +37,7 @@ export function DayResults({
   onReplay: () => void;
   practice?: boolean;
 }) {
-  const total = dailyScore([scores[0], scores[1], scores[2]]);
+  const total = dailyScore(scores);
   const types = challenges.map((challenge) => challenge.type);
   const standing = useMemo(
     () => standingForScore(total, types, dateKey),

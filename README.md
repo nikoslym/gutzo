@@ -2,7 +2,7 @@
 
 Trust your gut.
 
-This slice is the game engine: nine mini-games, a shared round timer, and server-side scoring. A sample day runs three different mechanics and averages their scores. Accounts, streaks, leaderboards, and the admin panel come later.
+This slice is the game engine: nine mini-games, a shared round timer, and server-side scoring. A sample day runs five different mechanics and averages their scores. Accounts, streaks, leaderboards, and the admin panel come later.
 
 ```bash
 npm install

@@ -12,7 +12,7 @@ import type { PublicChallenge } from "@/lib/challenges/types";
 
 export const metadata = {
   title: "Today",
-  description: "Play today's three Gutzo quizzes and see how close your gut gets.",
+  description: "Play today's five Gutzo quizzes and see how close your gut gets.",
   robots: { index: false, follow: false },
 };
 

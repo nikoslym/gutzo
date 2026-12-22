@@ -4,7 +4,7 @@ export const GUTZO_SITE_URL = "https://gutzo.app";
 export const SITE_NAME = "Gutzo";
 export const SITE_TAGLINE = "Trust your gut.";
 export const SITE_DESCRIPTION =
-  "Daily gut-feel quizzes. Look, guess, and see how close you were. Three short rounds a day.";
+  "Daily gut-feel quizzes. Look, guess, and see how close you were. Five short rounds a day.";
 
 export const BRAND_COLORS = {
   paper: "#f4efe6",
