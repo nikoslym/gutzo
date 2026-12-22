@@ -3,21 +3,44 @@ import "server-only";
 /** First day of the curated ten-day run, in Europe/Athens. */
 export const SCHEDULE_START = "2026-12-17";
 
+/** Quizzes in a daily run. */
+export const DAILY_ROUNDS = 5;
+
 /**
- * Ten days × three rounds. Adjacent days share no game types.
+ * Ten days × five rounds. Each day mixes five different mechanics.
+ * Adjacent days share at most two types (nine mechanics cannot give
+ * two disjoint five-quiz days).
  * Each entry is a fixture id from the challenge bank.
  */
 export const DAY_LINEUPS = [
-  ["numerical-mariana", "quantity-dots", "size-whale-car"],
-  ["which-side-sparse", "percentage-nitrogen", "time-quick"],
-  ["spatial-shelves", "visual-memory-flash", "predict-two-pegs"],
-  ["quantity-clumps", "numerical-bones", "percentage-freshwater"],
-  ["time-slow", "which-side-big-dots", "spatial-map-pins"],
-  ["visual-memory-shapes", "quantity-red-only", "numerical-burj"],
-  ["percentage-antarctica-ice", "predict-wall", "size-giraffe-person"],
-  ["which-side-three", "time-crossing", "visual-memory-shades"],
-  ["spatial-perspective", "percentage-left-handed", "quantity-grid"],
-  ["numerical-pyramid", "which-side-packed", "time-medium"],
+  ["numerical-mariana", "quantity-dots", "size-whale-car", "percentage-ocean", "time-practice"],
+  ["which-side-sparse", "percentage-nitrogen", "time-quick", "visual-memory-colors", "spatial-posts"],
+  ["spatial-shelves", "visual-memory-flash", "predict-two-pegs", "quantity-cluster", "size-whale-bus"],
+  ["quantity-clumps", "numerical-bones", "percentage-freshwater", "which-side-dots", "predict-ball"],
+  ["time-slow", "which-side-big-dots", "spatial-map-pins", "numerical-everest", "visual-memory-red"],
+  [
+    "visual-memory-shapes",
+    "quantity-red-only",
+    "numerical-burj",
+    "predict-five-pockets",
+    "size-pitch-bus",
+  ],
+  [
+    "percentage-antarctica-ice",
+    "predict-wall",
+    "size-giraffe-person",
+    "practice-time-steady-a",
+    "which-side-crowd",
+  ],
+  ["which-side-three", "time-crossing", "visual-memory-shades", "quantity-scatter", "spatial-close"],
+  [
+    "spatial-perspective",
+    "percentage-left-handed",
+    "quantity-grid",
+    "numerical-moon",
+    "size-tower-statue",
+  ],
+  ["numerical-pyramid", "which-side-packed", "time-medium", "spatial-high-rail", "predict-lob"],
 ] as const;
 
 export type DayLineup = (typeof DAY_LINEUPS)[number];

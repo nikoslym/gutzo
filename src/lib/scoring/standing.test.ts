@@ -7,9 +7,9 @@ import {
 } from "@/lib/scoring/standing";
 
 describe("daily standing", () => {
-  it("estimates a day curve from the three mechanics", () => {
+  it("estimates a day curve from the day's mechanics", () => {
     const params = buildDayDistribution(
-      ["numerical", "quantity", "size"],
+      ["numerical", "quantity", "size", "percentage", "time"],
       "2026-12-17",
     );
     assert.ok(params.mean > 40 && params.mean < 75);

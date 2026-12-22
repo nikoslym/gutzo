@@ -18,7 +18,7 @@ export function DayPlay({
   const [scores, setScores] = useState<number[]>([]);
   const [run, setRun] = useState(0);
 
-  if (scores.length === 3) {
+  if (scores.length === challenges.length) {
     return (
       <DayResults
         dateKey={dateKey}

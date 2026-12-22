@@ -21,7 +21,7 @@ const beats = [
   },
   {
     title: "Score",
-    body: "Closer is better. Your day is the average of the three.",
+    body: "Closer is better. Your day is the average of the five.",
   },
 ];
 
@@ -55,7 +55,7 @@ export default function Home() {
           <TodayDate />
         </Suspense>
         <p className="mt-3 leading-6 text-ink/75">
-          Three short quizzes are ready. Guess, then see how close you were.
+          Five short quizzes are ready. Guess, then see how close you were.
         </p>
         <Link href="/day" className={`${primaryButton} mt-5 w-full`}>
           Start today&apos;s quizzes

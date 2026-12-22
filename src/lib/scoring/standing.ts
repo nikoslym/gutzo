@@ -1,6 +1,6 @@
 import type { GameType } from "@/lib/challenges/types";
 
-/** Daily score is the mean of three 0–100 rounds. */
+/** Daily score is the mean of the day's 0–100 rounds. */
 export const DAILY_SCORE_MAX = 100;
 
 /**
@@ -75,7 +75,7 @@ export function normalCdf(x: number, mean: number, std: number): number {
   return 0.5 * (1 + erf((x - mean) / (s * Math.SQRT2)));
 }
 
-/** Expected daily mean from the three mechanics, with a tiny day-stable jitter. */
+/** Expected daily mean from the day's mechanics, with a tiny day-stable jitter. */
 export function estimateDayMean(types: readonly GameType[], dateKey: string): number {
   const base = types.reduce((sum, type) => sum + TYPE_EXPECTED[type], 0) / Math.max(types.length, 1);
   const seed = hashString(`gutzo:mean:${dateKey}`);

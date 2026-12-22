@@ -133,11 +133,14 @@ export function officialScore(
   return { score: 0, delta };
 }
 
-export function dailyScore(scores: readonly [number, number, number]): number {
+export function dailyScore(scores: readonly number[]): number {
+  if (scores.length === 0) {
+    throw new Error("Daily score needs at least one finite round score");
+  }
   for (const score of scores) {
     if (!Number.isFinite(score)) {
-      throw new Error("Daily score needs three finite round scores");
+      throw new Error("Daily score needs finite round scores");
     }
   }
-  return Math.round((scores[0] + scores[1] + scores[2]) / 3);
+  return Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
 }

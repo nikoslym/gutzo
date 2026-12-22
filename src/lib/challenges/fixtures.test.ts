@@ -42,16 +42,16 @@ function keysIn(value: unknown, found: string[] = []): string[] {
 }
 
 describe("public challenges", () => {
-  it("covers every mechanic and keeps the first day on three different types", () => {
+  it("covers every mechanic and keeps the first day on five different types", () => {
     const publics = listPublicChallenges();
     assert.equal(new Set(publics.map((challenge) => challenge.type)).size, GAME_TYPES.length);
     for (const type of GAME_TYPES) {
       assert.ok(publics.some((challenge) => challenge.type === type), type);
     }
     assert.deepEqual(SAMPLE_DAY_IDS, DAY_LINEUPS[0]);
-    assert.equal(SAMPLE_DAY_IDS.length, 3);
+    assert.equal(SAMPLE_DAY_IDS.length, 5);
     const dayTypes = SAMPLE_DAY_IDS.map((id) => getFixture(id)?.type);
-    assert.equal(new Set(dayTypes).size, 3);
+    assert.equal(new Set(dayTypes).size, 5);
     assert.equal(challengeIdForType("size"), "size-whale-car");
     assert.equal(challengeIdForType("missing"), null);
   });
