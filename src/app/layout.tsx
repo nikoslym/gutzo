@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
+import Script from "next/script";
+import { CookieConsent } from "@/components/analytics/cookie-consent";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { CONSENT_DEFAULT_SNIPPET } from "@/lib/analytics/config";
 import {
   GUTZO_SITE_URL,
   SITE_DESCRIPTION,
@@ -85,7 +89,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geist.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="min-h-full bg-paper font-sans text-ink">{children}</body>
+      <body className="min-h-full bg-paper font-sans text-ink">
+        {children}
+        <Script id="gutzo-consent-default" strategy="beforeInteractive">
+          {CONSENT_DEFAULT_SNIPPET}
+        </Script>
+        <GoogleAnalytics />
+        <CookieConsent />
+      </body>
     </html>
   );
 }

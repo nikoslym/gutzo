@@ -15,5 +15,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    {
+      url: `${GUTZO_SITE_URL}/privacy`,
+      lastModified: new Date("2026-12-22"),
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
   ];
 }

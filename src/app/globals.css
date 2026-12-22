@@ -38,6 +38,8 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans), sans-serif;
+  padding-bottom: var(--consent-banner-space, 0px);
+  scroll-padding-bottom: var(--consent-banner-space, 0px);
 }
 
 .app-shell {
@@ -60,6 +62,28 @@ body {
 
 @media (min-width: 1920px) {
   .app-shell {
+    max-width: 42rem;
+  }
+}
+
+.consent-card {
+  max-width: 28rem;
+}
+
+@media (min-width: 1024px) {
+  .consent-card {
+    max-width: 34rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .consent-card {
+    max-width: 38rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  .consent-card {
     max-width: 42rem;
   }
 }

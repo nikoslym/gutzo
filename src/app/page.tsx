@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button";
 import { BrandHeader } from "@/components/brand-header";
 import { primaryButton, secondaryButton, Screen } from "@/components/screen";
 import {
@@ -83,6 +84,15 @@ export default function Home() {
       <Link href="/stats" className={`${secondaryButton} mt-8 w-full`}>
         Your stats
       </Link>
+      <div className="mt-6 flex justify-center gap-4">
+        <Link
+          href="/privacy"
+          className="text-sm font-medium text-ink/50 underline decoration-line underline-offset-2 transition hover:text-ink"
+        >
+          Privacy
+        </Link>
+        <CookieSettingsButton />
+      </div>
     </Screen>
   );
 }
